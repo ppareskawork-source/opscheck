@@ -1,0 +1,2379 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>OpsCheck Pro — Platform Checklist & Tugas Tim</title>
+
+    <!-- PWA Meta & Inline JSON Manifest -->
+    <meta name="theme-color" content="#0f172a">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="OpsCheck Pro">
+    <link rel="manifest" href='data:application/manifest+json;charset=utf-8,%7B%22name%22%3A%22OpsCheck%20Pro%20-%20Checklist%20%26%20Tugas%20Tim%22%2C%22short_name%22%3A%22OpsCheck%22%2C%22start_url%22%3A%22.%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%230f172a%22%2C%22theme_color%22%3A%22%230f172a%22%2C%22icons%22%3A%5B%7B%22src%22%3A%22https%3A%2F%2Fcdn-icons-png.flaticon.com%2F512%2F906%2F906334.png%22%2C%22sizes%22%3A%22512x512%22%2C%22type%22%3A%22image%2Fpng%22%7D%5D%7D'>
+
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons CDN -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'sans-serif'] }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+            background-color: #020617;
+        }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in { animation: fadeIn 0.2s ease-out forwards; }
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-6px); }
+            75% { transform: translateX(6px); }
+        }
+        .animate-shake { animation: shake 0.25s ease-in-out; }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col selection:bg-emerald-500/30 selection:text-emerald-200">
+
+    <!-- Toast Notification Stack -->
+    <div id="toast-container" class="fixed bottom-5 right-4 left-4 md:left-auto md:w-96 z-[70] flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- ========================================================================= -->
+    <!-- SUPERVISOR PREVIEW STICKY BANNER                                          -->
+    <!-- ========================================================================= -->
+    <div id="preview-mode-banner" class="hidden sticky top-0 z-50 bg-amber-500 text-slate-950 px-4 py-2.5 shadow-lg">
+        <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2 text-xs sm:text-sm font-extrabold">
+                <i data-lucide="eye" class="w-4 h-4 shrink-0"></i>
+                <span id="preview-banner-text">Mode Preview: Andi Pratama (Picking)</span>
+            </div>
+            <button onclick="exitPreviewMode()" class="px-3 py-1 rounded-xl bg-slate-950 text-amber-400 hover:bg-slate-900 text-xs font-extrabold transition shadow">
+                Kembali ke Supervisor
+            </button>
+        </div>
+    </div>
+
+    <!-- ========================================================================= -->
+    <!-- STICKY TOP HEADER                                                         -->
+    <!-- ========================================================================= -->
+    <header class="sticky top-0 z-30 bg-slate-950/90 backdrop-blur-md border-b border-slate-800/80">
+        <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+            <!-- Brand & Live Cloud Status -->
+            <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-cyan-600 flex items-center justify-center shadow-lg shadow-emerald-500/20 shrink-0">
+                    <i data-lucide="check-circle-2" class="w-6 h-6 text-slate-950 stroke-[2.5]"></i>
+                </div>
+                <div class="min-w-0">
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-white">OpsCheck</h1>
+                        <span class="text-[10px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-500/30">PRO</span>
+                        <!-- Live Firestore Pill -->
+                        <span id="cloud-status-pill" class="inline-flex items-center gap-1.5 text-[10px] sm:text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">
+                            <span id="cloud-status-dot" class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse"></span>
+                            <span id="cloud-status-text">Menghubungkan Cloud...</span>
+                        </span>
+                    </div>
+                    <p id="header-clock-date" class="text-[11px] text-slate-400 truncate mt-0.5">Memuat waktu...</p>
+                </div>
+            </div>
+
+            <!-- Logged-in User Pill & Logout -->
+            <div id="header-user-controls" class="hidden flex items-center gap-2 shrink-0">
+                <div class="hidden sm:flex items-center gap-2.5 bg-slate-900 border border-slate-800 rounded-2xl px-3 py-1.5">
+                    <div id="header-avatar" class="w-8 h-8 rounded-xl bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 flex items-center justify-center text-xs font-extrabold">
+                        SP
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-1.5">
+                            <span id="header-user-name" class="text-xs font-bold text-white">Supervisor</span>
+                            <span id="header-user-role" class="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-400">supervisor</span>
+                        </div>
+                        <p id="header-user-div" class="text-[11px] text-slate-400">Semua Divisi</p>
+                    </div>
+                </div>
+                <button onclick="logoutUser()" class="px-3 py-2.5 rounded-2xl bg-slate-900 hover:bg-rose-950/60 border border-slate-700/80 hover:border-rose-500/50 text-slate-200 hover:text-rose-300 text-xs font-bold transition flex items-center gap-1.5">
+                    <i data-lucide="log-out" class="w-4 h-4"></i>
+                    <span>Keluar / Ganti Akun</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- ========================================================================= -->
+    <!-- FIRESTORE DIAGNOSTIC BANNER (SHOWN ONLY IF PERMISSION/CONNECTION ERROR)   -->
+    <!-- ========================================================================= -->
+    <div id="firestore-error-banner" class="hidden max-w-6xl w-full mx-auto px-4 pt-4">
+        <div class="bg-rose-950/70 border border-rose-500/50 rounded-2xl p-4 space-y-2">
+            <div class="flex items-center gap-2 text-rose-300 font-bold text-sm">
+                <i data-lucide="alert-triangle" class="w-5 h-5 shrink-0"></i>
+                <span>Koneksi Firebase Firestore Memerlukan Perhatian</span>
+            </div>
+            <p id="firestore-error-detail" class="text-xs text-rose-200 leading-relaxed">
+                Pastikan Firestore Database sudah diaktifkan di project <strong>opscheck-tim</strong> dan Firestore Security Rules mengizinkan baca/tulis.
+            </p>
+        </div>
+    </div>
+
+    <!-- ========================================================================= -->
+    <!-- VIEW 0: MOBILE-FIRST PIN LOGIN SCREEN                                     -->
+    <!-- ========================================================================= -->
+    <section id="login-screen" class="flex-1 max-w-4xl w-full mx-auto px-4 py-6 flex flex-col justify-center">
+        <div class="bg-slate-900 border border-slate-800 rounded-3xl p-5 sm:p-8 shadow-2xl space-y-6 animate-fade-in">
+            <!-- Welcome Header -->
+            <div class="text-center space-y-1.5">
+                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/25 text-emerald-300 text-xs font-bold">
+                    <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
+                    <span>Akses Cepat Tim Operasional</span>
+                </span>
+                <h2 class="text-xl sm:text-2xl font-extrabold text-white">Pilih Nama & Masukkan PIN</h2>
+                <p class="text-xs sm:text-sm text-slate-400">Default PIN Supervisor awal: <code class="px-1.5 py-0.5 rounded bg-slate-800 text-cyan-300 font-mono font-bold">1234</code> (dapat diubah di menu Kelola User)</p>
+            </div>
+
+            <!-- Step 1: Select User Card -->
+            <div id="login-step-select" class="space-y-4">
+                <!-- Division Filter Pills -->
+                <div id="login-division-filters" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1 justify-start sm:justify-center">
+                    <!-- Populated by JS -->
+                </div>
+
+                <!-- Users Grid -->
+                <div id="login-users-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-[420px] overflow-y-auto pr-1">
+                    <div class="col-span-full text-center py-8 text-xs text-slate-400">Menghubungkan ke daftar tim di Firestore...</div>
+                </div>
+            </div>
+
+            <!-- Step 2: Touch PIN Keypad -->
+            <div id="login-step-pin" class="hidden max-w-xs mx-auto space-y-5 animate-fade-in">
+                <div class="flex items-center justify-between bg-slate-950 border border-slate-800 rounded-2xl p-3">
+                    <div class="flex items-center gap-3">
+                        <div id="pin-user-avatar" class="w-10 h-10 rounded-xl bg-cyan-500/20 text-cyan-300 flex items-center justify-center text-sm font-extrabold">AP</div>
+                        <div>
+                            <p id="pin-user-name" class="text-sm font-bold text-white">Andi Pratama</p>
+                            <p id="pin-user-meta" class="text-[11px] text-slate-400">Leader • Picking</p>
+                        </div>
+                    </div>
+                    <button onclick="backToUserSelect()" class="text-xs font-bold text-cyan-400 hover:text-cyan-300 px-2 py-1">Ganti</button>
+                </div>
+
+                <!-- 4 PIN Dots -->
+                <div id="pin-dots-container" class="flex items-center justify-center gap-4 py-2">
+                    <span class="pin-dot w-4 h-4 rounded-full border-2 border-slate-600 bg-transparent transition-all"></span>
+                    <span class="pin-dot w-4 h-4 rounded-full border-2 border-slate-600 bg-transparent transition-all"></span>
+                    <span class="pin-dot w-4 h-4 rounded-full border-2 border-slate-600 bg-transparent transition-all"></span>
+                    <span class="pin-dot w-4 h-4 rounded-full border-2 border-slate-600 bg-transparent transition-all"></span>
+                </div>
+
+                <!-- Touch Keypad Grid -->
+                <div class="grid grid-cols-3 gap-2.5">
+                    <button type="button" onclick="pressPinDigit('1')" class="h-14 rounded-2xl bg-slate-950 hover:bg-slate-800 active:scale-95 border border-slate-800 text-xl font-extrabold text-white transition">1</button>
+                    <button type="button" onclick="pressPinDigit('2')" class="h-14 rounded-2xl bg-slate-950 hover:bg-slate-800 active:scale-95 border border-slate-800 text-xl font-extrabold text-white transition">2</button>
+                    <button type="button" onclick="pressPinDigit('3')" class="h-14 rounded-2xl bg-slate-950 hover:bg-slate-800 active:scale-95 border border-slate-800 text-xl font-extrabold text-white transition">3</button>
+                    <button type="button" onclick="pressPinDigit('4')" class="h-14 rounded-2xl bg-slate-950 hover:bg-slate-800 active:scale-95 border border-slate-800 text-xl font-extrabold text-white transition">4</button>
+                    <button type="button" onclick="pressPinDigit('5')" class="h-14 rounded-2xl bg-slate-950 hover:bg-slate-800 active:scale-95 border border-slate-800 text-xl font-extrabold text-white transition">5</button>
+                    <button type="button" onclick="pressPinDigit('6')" class="h-14 rounded-2xl bg-slate-950 hover:bg-slate-800 active:scale-95 border border-slate-800 text-xl font-extrabold text-white transition">6</button>
+                    <button type="button" onclick="pressPinDigit('7')" class="h-14 rounded-2xl bg-slate-950 hover:bg-slate-800 active:scale-95 border border-slate-800 text-xl font-extrabold text-white transition">7</button>
+                    <button type="button" onclick="pressPinDigit('8')" class="h-14 rounded-2xl bg-slate-950 hover:bg-slate-800 active:scale-95 border border-slate-800 text-xl font-extrabold text-white transition">8</button>
+                    <button type="button" onclick="pressPinDigit('9')" class="h-14 rounded-2xl bg-slate-950 hover:bg-slate-800 active:scale-95 border border-slate-800 text-xl font-extrabold text-white transition">9</button>
+                    <button type="button" onclick="clearPinDigits()" class="h-14 rounded-2xl bg-slate-950 hover:bg-rose-950/40 active:scale-95 border border-slate-800 text-xs font-bold text-rose-400 transition">Hapus</button>
+                    <button type="button" onclick="pressPinDigit('0')" class="h-14 rounded-2xl bg-slate-950 hover:bg-slate-800 active:scale-95 border border-slate-800 text-xl font-extrabold text-white transition">0</button>
+                    <button type="button" onclick="backspacePinDigit()" class="h-14 rounded-2xl bg-slate-950 hover:bg-slate-800 active:scale-95 border border-slate-800 flex items-center justify-center text-slate-300 transition">
+                        <i data-lucide="delete" class="w-5 h-5"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ========================================================================= -->
+    <!-- MAIN WORKSPACE (SHOWN AFTER PIN LOGIN)                                    -->
+    <!-- ========================================================================= -->
+    <main id="app-workspace" class="hidden flex-1 max-w-6xl w-full mx-auto px-4 py-5 space-y-5">
+
+        <!-- Division Isolation Notice for Non-Supervisors -->
+        <div id="division-lock-banner" class="hidden bg-indigo-950/50 border border-indigo-500/40 rounded-2xl p-3.5 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-xl bg-indigo-500/20 text-indigo-300 flex items-center justify-center shrink-0">
+                    <i data-lucide="lock" class="w-4 h-4"></i>
+                </div>
+                <div>
+                    <p id="division-lock-title" class="text-xs sm:text-sm font-bold text-indigo-200">Area Kerja Terisolasi: Divisi Picking</p>
+                    <p class="text-[11px] text-indigo-300/80">Anda hanya melihat SOP rutin dan tugas insidental milik divisi Anda.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Supervisor Cross-Division Progress Overview -->
+        <section id="supervisor-overview-card" class="hidden bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                    <h2 class="text-xs sm:text-sm font-bold text-white uppercase tracking-wider">Progres Real-Time Seluruh Divisi</h2>
+                    <p class="text-[11px] text-slate-400">Sinkron otomatis setiap kali tim mencentang SOP di HP mereka</p>
+                </div>
+                <span class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/25">Supervisor View</span>
+            </div>
+            <div id="supervisor-division-grid" class="grid grid-cols-1 sm:grid-cols-3 gap-3"></div>
+        </section>
+
+        <!-- KPI Summary & Quick Action Buttons -->
+        <section class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+            <div class="lg:col-span-8 grid grid-cols-3 gap-2.5 sm:gap-4">
+                <!-- KPI 1 -->
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 sm:p-4 flex flex-col justify-between">
+                    <div class="flex items-center justify-between">
+                        <span class="text-[11px] sm:text-xs font-medium text-slate-400">SOP Rutin</span>
+                        <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                    </div>
+                    <div class="my-1.5 flex items-baseline gap-1">
+                        <span id="kpi-sop-done" class="text-xl sm:text-2xl font-extrabold text-white">0</span>
+                        <span id="kpi-sop-total" class="text-xs sm:text-sm font-semibold text-slate-400">/ 0</span>
+                    </div>
+                    <div class="w-full bg-slate-800 h-1.5 rounded-full overflow-hidden">
+                        <div id="kpi-sop-bar" class="bg-emerald-500 h-full rounded-full transition-all duration-300" style="width: 0%"></div>
+                    </div>
+                </div>
+
+                <!-- KPI 2 -->
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 sm:p-4 flex flex-col justify-between">
+                    <div class="flex items-center justify-between">
+                        <span class="text-[11px] sm:text-xs font-medium text-slate-400">Kendala / Terlewat</span>
+                        <span class="w-2 h-2 rounded-full bg-rose-500"></span>
+                    </div>
+                    <div class="my-1.5">
+                        <span id="kpi-alert-num" class="text-xl sm:text-2xl font-extrabold text-rose-400">0</span>
+                        <span class="text-[11px] text-slate-400 ml-1">item</span>
+                    </div>
+                    <p id="kpi-alert-desc" class="text-[11px] text-slate-400 truncate">Aman terkendali</p>
+                </div>
+
+                <!-- KPI 3 -->
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 sm:p-4 flex flex-col justify-between">
+                    <div class="flex items-center justify-between">
+                        <span class="text-[11px] sm:text-xs font-medium text-slate-400">Insidental Aktif</span>
+                        <span class="w-2 h-2 rounded-full bg-cyan-500"></span>
+                    </div>
+                    <div class="my-1.5">
+                        <span id="kpi-inc-active" class="text-xl sm:text-2xl font-extrabold text-cyan-400">0</span>
+                        <span class="text-[11px] text-slate-400 ml-1">tugas</span>
+                    </div>
+                    <p id="kpi-inc-done" class="text-[11px] text-slate-400 truncate">0 selesai</p>
+                </div>
+            </div>
+
+            <!-- WA & CSV Buttons -->
+            <div class="lg:col-span-4 grid grid-cols-2 lg:grid-cols-1 gap-2.5">
+                <button onclick="openWhatsAppModal()" class="w-full py-3 px-4 rounded-2xl bg-emerald-600 hover:bg-emerald-500 active:scale-[0.99] text-white font-bold text-xs sm:text-sm shadow-lg shadow-emerald-950/60 transition flex items-center justify-center gap-2">
+                    <i data-lucide="share-2" class="w-4 h-4 shrink-0"></i>
+                    <span>Lapor ke Grup WA</span>
+                </button>
+                <button onclick="exportCSV()" class="w-full py-3 px-4 rounded-2xl bg-slate-900 hover:bg-slate-800 border border-slate-700/80 active:scale-[0.99] text-slate-200 font-semibold text-xs sm:text-sm transition flex items-center justify-center gap-2">
+                    <i data-lucide="download" class="w-4 h-4 text-cyan-400 shrink-0"></i>
+                    <span>Export CSV</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- Role-Based Navigation Tabs -->
+        <nav class="bg-slate-900/90 p-1.5 rounded-2xl border border-slate-800 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+            <button id="nav-tab-routines" onclick="switchTab('routines')" class="flex-1 min-w-[130px] py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-2 bg-slate-800 text-white shadow">
+                <i data-lucide="check-square" class="w-4 h-4 text-emerald-400 shrink-0"></i>
+                <span class="truncate">Checklist Rutin</span>
+            </button>
+
+            <button id="nav-tab-incidental" onclick="switchTab('incidental')" class="flex-1 min-w-[145px] py-2.5 px-3 rounded-xl text-xs sm:text-sm font-semibold text-slate-400 hover:text-slate-200 transition flex items-center justify-center gap-2">
+                <i data-lucide="list-todo" class="w-4 h-4 text-cyan-400 shrink-0"></i>
+                <span class="truncate">Project & Insidental</span>
+                <span id="tab-badge-inc" class="px-1.5 py-0.5 text-[10px] font-bold rounded-full bg-cyan-500/20 text-cyan-300">0</span>
+            </button>
+
+            <button id="nav-tab-users" onclick="switchTab('users')" class="hidden flex-1 min-w-[125px] py-2.5 px-3 rounded-xl text-xs sm:text-sm font-semibold text-slate-400 hover:text-slate-200 transition flex items-center justify-center gap-2">
+                <i data-lucide="users" class="w-4 h-4 text-indigo-400 shrink-0"></i>
+                <span class="truncate">Kelola User</span>
+            </button>
+
+            <button id="nav-tab-masters" onclick="switchTab('masters')" class="hidden flex-1 min-w-[125px] py-2.5 px-3 rounded-xl text-xs sm:text-sm font-semibold text-slate-400 hover:text-slate-200 transition flex items-center justify-center gap-2">
+                <i data-lucide="settings-2" class="w-4 h-4 text-amber-400 shrink-0"></i>
+                <span class="truncate">Master SOP</span>
+            </button>
+        </nav>
+
+        <!-- ===================================================================== -->
+        <!-- TAB 1: CHECKLIST RUTIN (REAL-TIME DAILY LOGS + ANTI-BACKDATE LOCK)    -->
+        <!-- ===================================================================== -->
+        <section id="panel-routines" class="space-y-4 animate-fade-in">
+            <!-- Date Selector Bar -->
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-3">
+                <div class="flex flex-wrap items-center gap-2">
+                    <button id="btn-date-today" onclick="selectDatePreset('today')" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-600 text-white shadow transition">
+                        Hari Ini
+                    </button>
+                    <button id="btn-date-yesterday" onclick="selectDatePreset('yesterday')" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-950 text-slate-400 border border-slate-800 hover:text-slate-200 transition">
+                        Kemarin
+                    </button>
+                    <input type="date" id="routine-date-picker" onchange="selectCustomDate(this.value)" class="bg-slate-950 border border-slate-800 focus:border-emerald-500 focus:outline-none rounded-xl px-3 py-1.5 text-xs text-slate-200">
+                </div>
+
+                <div class="text-xs text-slate-400 flex items-center gap-1.5">
+                    <i data-lucide="clock" class="w-3.5 h-3.5 text-cyan-400"></i>
+                    <span>Tanggal Log: <strong id="selected-date-label" class="text-white">2026-12-14</strong></span>
+                </div>
+            </div>
+
+            <!-- Filters: Division (Supervisor Only) & Shift (All) -->
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div id="routine-div-filter-wrapper" class="hidden flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1 sm:pb-0">
+                    <span class="text-xs font-semibold text-slate-500 mr-1 shrink-0">Divisi:</span>
+                    <div id="routine-div-pills" class="flex items-center gap-1.5"></div>
+                </div>
+
+                <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1 sm:pb-0">
+                    <span class="text-xs font-semibold text-slate-500 mr-1 shrink-0">Shift:</span>
+                    <button onclick="setShiftFilter('ALL')" data-shift="ALL" class="shift-pill px-3 py-1.5 rounded-xl text-xs font-bold bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 shrink-0 transition">Semua</button>
+                    <button onclick="setShiftFilter('Shift 1')" data-shift="Shift 1" class="shift-pill px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-900 text-slate-400 border border-slate-800 hover:text-slate-200 shrink-0 transition">Shift 1</button>
+                    <button onclick="setShiftFilter('Shift 2')" data-shift="Shift 2" class="shift-pill px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-900 text-slate-400 border border-slate-800 hover:text-slate-200 shrink-0 transition">Shift 2</button>
+                </div>
+            </div>
+
+            <!-- Routines Cards Grid -->
+            <div id="routines-grid" class="grid grid-cols-1 md:grid-cols-2 gap-3.5"></div>
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- TAB 2: PROJECT & TUGAS INSIDENTAL                                     -->
+        <!-- ===================================================================== -->
+        <section id="panel-incidental" class="hidden space-y-4 animate-fade-in">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+                    <button onclick="setIncStatusFilter('ALL')" data-inc="ALL" class="inc-pill px-3 py-1.5 rounded-xl text-xs font-bold bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 shrink-0 transition">Semua</button>
+                    <button onclick="setIncStatusFilter('Todo')" data-inc="Todo" class="inc-pill px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-900 text-slate-400 border border-slate-800 hover:text-slate-200 shrink-0 transition">Todo</button>
+                    <button onclick="setIncStatusFilter('Proses')" data-inc="Proses" class="inc-pill px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-900 text-slate-400 border border-slate-800 hover:text-slate-200 shrink-0 transition">Proses</button>
+                    <button onclick="setIncStatusFilter('Selesai')" data-inc="Selesai" class="inc-pill px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-900 text-slate-400 border border-slate-800 hover:text-slate-200 shrink-0 transition">Selesai</button>
+                </div>
+
+                <button onclick="openNewIncidentalModal()" class="py-2.5 px-4 rounded-xl bg-cyan-600 hover:bg-cyan-500 active:scale-[0.99] text-slate-950 font-extrabold text-xs sm:text-sm shadow-lg shadow-cyan-950/50 transition flex items-center justify-center gap-1.5 shrink-0">
+                    <i data-lucide="plus" class="w-4 h-4 stroke-[2.5]"></i>
+                    <span>Tambah Tugas Insidental</span>
+                </button>
+            </div>
+
+            <div id="incidental-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- TAB 3: KELOLA USER (SUPERVISOR ONLY)                                  -->
+        <!-- ===================================================================== -->
+        <section id="panel-users" class="hidden space-y-4 animate-fade-in">
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 flex-1">
+                    <input type="text" id="user-search" oninput="renderUsersTab()" placeholder="Cari nama anggota..." class="flex-1 bg-slate-950 border border-slate-800 focus:border-indigo-500 focus:outline-none rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-white placeholder-slate-500">
+                    <select id="user-div-select" onchange="renderUsersTab()" class="bg-slate-950 border border-slate-800 focus:border-indigo-500 focus:outline-none rounded-xl px-3 py-2.5 text-xs sm:text-sm text-slate-200">
+                        <option value="ALL">Semua Divisi</option>
+                    </select>
+                </div>
+                <button onclick="openUserModal()" class="py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs sm:text-sm transition flex items-center justify-center gap-1.5 shrink-0">
+                    <i data-lucide="user-plus" class="w-4 h-4"></i>
+                    <span>Tambah User</span>
+                </button>
+            </div>
+
+            <div id="users-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- TAB 4: MASTER SOP (SUPERVISOR ONLY)                                   -->
+        <!-- ===================================================================== -->
+        <section id="panel-masters" class="hidden space-y-4 animate-fade-in">
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+                <div>
+                    <h2 class="text-sm sm:text-base font-bold text-white">Daftar Master SOP Rutin</h2>
+                    <p class="text-xs text-slate-400">SOP aktif otomatis muncul setiap hari sesuai divisi, shift, target jam, dan batas cut-off</p>
+                </div>
+                <button onclick="openMasterModal()" class="py-2.5 px-4 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs sm:text-sm transition flex items-center gap-1.5">
+                    <i data-lucide="plus" class="w-4 h-4 stroke-[2.5]"></i>
+                    <span>Tambah Master SOP</span>
+                </button>
+            </div>
+
+            <div id="masters-grid" class="grid grid-cols-1 md:grid-cols-2 gap-3.5"></div>
+        </section>
+    </main>
+
+    <!-- ========================================================================= -->
+    <!-- MODALS                                                                    -->
+    <!-- ========================================================================= -->
+
+    <!-- Modal: Selesai dengan Bukti Foto (Saat butuh_foto === true) -->
+    <div id="modal-photo-done" class="fixed inset-0 z-50 hidden bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-emerald-500/40 rounded-2xl w-full max-w-md p-5 space-y-4 shadow-2xl animate-fade-in">
+            <div class="flex items-start justify-between gap-2">
+                <div>
+                    <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-400">Wajib Bukti Foto SOP</span>
+                    <h3 id="photo-done-title" class="text-base font-bold text-white mt-0.5">Judul SOP</h3>
+                </div>
+                <button onclick="closeModal('modal-photo-done')" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <input type="hidden" id="photo-done-routine-id">
+
+            <div>
+                <label class="block text-xs font-semibold text-slate-300 mb-1.5">Ambil / Unggah Foto Bukti Lapangan <span class="text-rose-400">*</span></label>
+                <label class="flex flex-col items-center justify-center w-full h-36 border-2 border-dashed border-slate-700 hover:border-emerald-500/60 rounded-xl cursor-pointer bg-slate-950/70 transition overflow-hidden">
+                    <div id="photo-done-placeholder" class="flex flex-col items-center justify-center py-3 text-center px-3">
+                        <i data-lucide="camera" class="w-7 h-7 text-emerald-400 mb-1.5"></i>
+                        <span class="text-xs font-semibold text-slate-200">Ketuk untuk buka kamera / pilih foto</span>
+                        <span class="text-[11px] text-slate-500 mt-0.5">Otomatis dikompres di bawah 150 KB</span>
+                    </div>
+                    <img id="photo-done-preview" src="" alt="Preview" class="hidden w-full h-full object-cover">
+                    <input type="file" accept="image/*" capture="environment" onchange="handleCompressedPhoto(event, 'photo-done')" class="hidden">
+                </label>
+            </div>
+
+            <div class="flex items-center justify-end gap-2">
+                <button onclick="closeModal('modal-photo-done')" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold">Batal</button>
+                <button onclick="submitPhotoDone()" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold">Simpan & Tandai Selesai</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Laporkan Kendala (Issue) -->
+    <div id="modal-issue" class="fixed inset-0 z-50 hidden bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-rose-500/40 rounded-2xl w-full max-w-md p-5 space-y-4 shadow-2xl animate-fade-in">
+            <div class="flex items-start justify-between gap-2">
+                <div>
+                    <span class="text-[11px] font-bold uppercase tracking-wider text-rose-400">Laporkan Kendala SOP</span>
+                    <h3 id="issue-modal-title" class="text-base font-bold text-white mt-0.5">Judul SOP</h3>
+                </div>
+                <button onclick="closeModal('modal-issue')" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <input type="hidden" id="issue-routine-id">
+
+            <div>
+                <label class="block text-xs font-semibold text-slate-300 mb-1">Keterangan Kendala / Solusi Sementara <span class="text-rose-400">*</span></label>
+                <textarea id="issue-note-input" rows="3" placeholder="Jelaskan kendala di lapangan..." class="w-full rounded-xl bg-slate-950 border border-slate-700 focus:border-rose-500 focus:outline-none p-3 text-sm text-white placeholder-slate-500"></textarea>
+            </div>
+
+            <div>
+                <label class="block text-xs font-semibold text-slate-300 mb-1.5">Foto Bukti Kendala (Opsional, Otomatis &lt;150 KB)</label>
+                <label class="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed border-slate-700 hover:border-rose-500/60 rounded-xl cursor-pointer bg-slate-950/70 transition overflow-hidden">
+                    <div id="issue-placeholder" class="flex flex-col items-center justify-center py-3 text-center px-3">
+                        <i data-lucide="camera" class="w-6 h-6 text-rose-400 mb-1"></i>
+                        <span class="text-xs font-medium text-slate-300">Ketuk untuk ambil / unggah foto</span>
+                    </div>
+                    <img id="issue-preview" src="" alt="Preview" class="hidden w-full h-full object-cover">
+                    <input type="file" accept="image/*" capture="environment" onchange="handleCompressedPhoto(event, 'issue')" class="hidden">
+                </label>
+            </div>
+
+            <div class="flex items-center justify-end gap-2">
+                <button onclick="closeModal('modal-issue')" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold">Batal</button>
+                <button onclick="submitRoutineIssue()" class="px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold">Simpan Kendala</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Validasi Override Supervisor -->
+    <div id="modal-override" class="fixed inset-0 z-50 hidden bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-amber-500/40 rounded-2xl w-full max-w-md p-5 space-y-4 shadow-2xl animate-fade-in">
+            <div class="flex items-start justify-between gap-2">
+                <div>
+                    <span class="text-[11px] font-bold uppercase tracking-wider text-amber-400">Validasi Override Supervisor</span>
+                    <h3 id="override-modal-title" class="text-base font-bold text-white mt-0.5">Judul SOP Terlewat</h3>
+                </div>
+                <button onclick="closeModal('modal-override')" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <input type="hidden" id="override-routine-id">
+
+            <div>
+                <label class="block text-xs font-semibold text-slate-300 mb-1">Keputusan Status</label>
+                <select id="override-status" class="w-full rounded-xl bg-slate-950 border border-slate-700 focus:border-amber-500 focus:outline-none px-3 py-2.5 text-sm text-white">
+                    <option value="DONE">DONE (Tervalidasi Fisik Sudah Dikerjakan)</option>
+                    <option value="NA">N/A (Tidak Berlaku pada Tanggal Ini)</option>
+                </select>
+            </div>
+
+            <div>
+                <label class="block text-xs font-semibold text-slate-300 mb-1">Catatan Audit Override <span class="text-rose-400">*</span></label>
+                <textarea id="override-note" rows="3" placeholder="Wajib diisi: alasan validasi keterlambatan / keterlewatan..." class="w-full rounded-xl bg-slate-950 border border-slate-700 focus:border-amber-500 focus:outline-none p-3 text-sm text-white placeholder-slate-500"></textarea>
+            </div>
+
+            <div class="flex items-center justify-end gap-2">
+                <button onclick="closeModal('modal-override')" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold">Batal</button>
+                <button onclick="submitSupervisorOverride()" class="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold">Simpan Validasi</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Tambah / Edit User -->
+    <div id="modal-user" class="fixed inset-0 z-50 hidden bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-md p-5 space-y-4 shadow-2xl animate-fade-in">
+            <div class="flex items-center justify-between">
+                <h3 id="modal-user-title" class="text-base font-bold text-white">Tambah User Baru</h3>
+                <button onclick="closeModal('modal-user')" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <input type="hidden" id="form-user-id">
+
+            <div class="space-y-3">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-300 mb-1">Nama Lengkap <span class="text-rose-400">*</span></label>
+                    <input type="text" id="form-user-nama" placeholder="Contoh: Rina Marlina" class="w-full rounded-xl bg-slate-950 border border-slate-700 focus:border-indigo-500 focus:outline-none px-3 py-2.5 text-sm text-white">
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-300 mb-1">Role</label>
+                        <select id="form-user-role" onchange="onUserRoleChange(this.value)" class="w-full rounded-xl bg-slate-950 border border-slate-700 focus:border-indigo-500 focus:outline-none px-3 py-2.5 text-sm text-white">
+                            <option value="anggota">Anggota</option>
+                            <option value="leader">Leader</option>
+                            <option value="supervisor">Supervisor</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-300 mb-1">Shift</label>
+                        <select id="form-user-shift" class="w-full rounded-xl bg-slate-950 border border-slate-700 focus:border-indigo-500 focus:outline-none px-3 py-2.5 text-sm text-white">
+                            <option value="Shift 1">Shift 1</option>
+                            <option value="Shift 2">Shift 2</option>
+                            <option value="All">All</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-300 mb-1">Divisi <span class="text-rose-400">*</span></label>
+                    <select id="form-user-divisi" onchange="onUserDivSelectChange(this.value)" class="w-full rounded-xl bg-slate-950 border border-slate-700 focus:border-indigo-500 focus:outline-none px-3 py-2.5 text-sm text-white"></select>
+                    <input type="text" id="form-user-divisi-custom" placeholder="Ketik nama divisi baru..." class="hidden mt-2 w-full rounded-xl bg-slate-950 border border-indigo-500/50 focus:outline-none px-3 py-2 text-sm text-white">
+                </div>
+
+                <div class="grid grid-cols-2 gap-3 items-center">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-300 mb-1">PIN 4-Digit <span class="text-rose-400">*</span></label>
+                        <input type="text" id="form-user-pin" maxlength="4" inputmode="numeric" class="w-full rounded-xl bg-slate-950 border border-slate-700 focus:border-indigo-500 focus:outline-none px-3 py-2 text-sm font-mono text-white">
+                    </div>
+                    <div class="pt-5">
+                        <label class="inline-flex items-center gap-2 cursor-pointer">
+                            <input type="checkbox" id="form-user-aktif" checked class="w-4 h-4 rounded bg-slate-950 border-slate-700 text-indigo-500">
+                            <span class="text-xs font-semibold text-slate-200">User Aktif</span>
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex items-center justify-end gap-2 pt-2">
+                <button onclick="closeModal('modal-user')" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold">Batal</button>
+                <button onclick="saveUserToFirestore()" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold">Simpan User</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Tambah / Edit Master SOP -->
+    <div id="modal-master" class="fixed inset-0 z-50 hidden bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-md p-5 space-y-4 shadow-2xl animate-fade-in">
+            <div class="flex items-center justify-between">
+                <h3 id="modal-master-title" class="text-base font-bold text-white">Tambah Master SOP</h3>
+                <button onclick="closeModal('modal-master')" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <input type="hidden" id="form-master-id">
+
+            <div class="space-y-3">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-300 mb-1">Judul SOP <span class="text-rose-400">*</span></label>
+                    <input type="text" id="form-master-judul" placeholder="Contoh: Cek kebersihan area staging outbound" class="w-full rounded-xl bg-slate-950 border border-slate-700 focus:border-amber-500 focus:outline-none px-3 py-2.5 text-sm text-white">
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-300 mb-1">Divisi</label>
+                        <select id="form-master-divisi" class="w-full rounded-xl bg-slate-950 border border-slate-700 focus:border-amber-500 focus:outline-none px-3 py-2.5 text-sm text-white"></select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-300 mb-1">Shift</label>
+                        <select id="form-master-shift" class="w-full rounded-xl bg-slate-950 border border-slate-700 focus:border-amber-500 focus:outline-none px-3 py-2.5 text-sm text-white">
+                            <option value="Shift 1">Shift 1</option>
+                            <option value="Shift 2">Shift 2</option>
+                            <option value="All">All</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-300 mb-1">Target Jam (Tepat Waktu)</label>
+                        <input type="time" id="form-master-target" value="08:00" class="w-full rounded-xl bg-slate-950 border border-slate-700 focus:border-amber-500 focus:outline-none px-3 py-2 text-sm text-white">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-300 mb-1">Cut-Off Jam (Terkunci)</label>
+                        <input type="time" id="form-master-cutoff" value="12:00" class="w-full rounded-xl bg-slate-950 border border-slate-700 focus:border-amber-500 focus:outline-none px-3 py-2 text-sm text-white">
+                    </div>
+                </div>
+
+                <div class="flex items-center justify-between pt-1">
+                    <label class="inline-flex items-center gap-2 cursor-pointer">
+                        <input type="checkbox" id="form-master-foto" class="w-4 h-4 rounded bg-slate-950 border-slate-700 text-amber-500">
+                        <span class="text-xs font-semibold text-slate-200">Wajib Bukti Foto</span>
+                    </label>
+                    <label class="inline-flex items-center gap-2 cursor-pointer">
+                        <input type="checkbox" id="form-master-aktif" checked class="w-4 h-4 rounded bg-slate-950 border-slate-700 text-emerald-500">
+                        <span class="text-xs font-semibold text-slate-200">SOP Aktif</span>
+                    </label>
+                </div>
+            </div>
+
+            <div class="flex items-center justify-end gap-2 pt-2">
+                <button onclick="closeModal('modal-master')" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold">Batal</button>
+                <button onclick="saveMasterToFirestore()" class="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold">Simpan SOP</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Tambah Tugas Insidental -->
+    <div id="modal-incidental" class="fixed inset-0 z-50 hidden bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-md p-5 space-y-4 shadow-2xl animate-fade-in">
+            <div class="flex items-center justify-between">
+                <h3 class="text-base font-bold text-white">Tambah Tugas / Project Insidental</h3>
+                <button onclick="closeModal('modal-incidental')" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="space-y-3">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-300 mb-1">Judul Tugas <span class="text-rose-400">*</span></label>
+                    <input type="text" id="form-inc-judul" placeholder="Contoh: Rekap selisih stok barang retur" class="w-full rounded-xl bg-slate-950 border border-slate-700 focus:border-cyan-500 focus:outline-none px-3 py-2.5 text-sm text-white">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-300 mb-1">Deskripsi / Instruksi</label>
+                    <textarea id="form-inc-desc" rows="2" placeholder="Detail pekerjaan..." class="w-full rounded-xl bg-slate-950 border border-slate-700 focus:border-cyan-500 focus:outline-none p-3 text-sm text-white"></textarea>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-300 mb-1">Divisi</label>
+                        <select id="form-inc-divisi" onchange="populateIncPicDropdown()" class="w-full rounded-xl bg-slate-950 border border-slate-700 focus:border-cyan-500 focus:outline-none px-3 py-2.5 text-sm text-white"></select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-300 mb-1">PIC Pelaksana</label>
+                        <select id="form-inc-pic" class="w-full rounded-xl bg-slate-950 border border-slate-700 focus:border-cyan-500 focus:outline-none px-3 py-2.5 text-sm text-white"></select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-300 mb-1">Prioritas</label>
+                        <select id="form-inc-prio" class="w-full rounded-xl bg-slate-950 border border-slate-700 focus:border-cyan-500 focus:outline-none px-3 py-2.5 text-sm text-white">
+                            <option value="Normal">Normal</option>
+                            <option value="Urgent">Urgent</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-300 mb-1">Deadline</label>
+                        <input type="date" id="form-inc-deadline" class="w-full rounded-xl bg-slate-950 border border-slate-700 focus:border-cyan-500 focus:outline-none px-3 py-2 text-sm text-white">
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex items-center justify-end gap-2 pt-2">
+                <button onclick="closeModal('modal-incidental')" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold">Batal</button>
+                <button onclick="saveIncidentalToFirestore()" class="px-4 py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-slate-950 text-xs font-extrabold">Buat Tugas</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Lapor ke Grup WhatsApp -->
+    <div id="modal-wa" class="fixed inset-0 z-50 hidden bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-lg p-5 space-y-4 shadow-2xl animate-fade-in">
+            <div class="flex items-center justify-between">
+                <div>
+                    <h3 class="text-base font-bold text-white">Laporan Ringkasan untuk Grup WA</h3>
+                    <p id="wa-scope-subtitle" class="text-[11px] text-slate-400">Otomatis dirangkai dari data real-time Firestore</p>
+                </div>
+                <button onclick="closeModal('modal-wa')" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <textarea id="wa-textarea" rows="11" class="w-full rounded-xl bg-slate-950 border border-slate-700 focus:border-emerald-500 focus:outline-none p-3.5 text-xs sm:text-sm font-mono text-slate-200 leading-relaxed"></textarea>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <button onclick="copyWaText()" class="py-3 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white text-xs sm:text-sm font-bold transition flex items-center justify-center gap-2">
+                    <i data-lucide="copy" class="w-4 h-4 text-emerald-400"></i>
+                    <span>Salin Teks</span>
+                </button>
+                <a id="wa-direct-link" href="#" target="_blank" rel="noopener noreferrer" onclick="refreshWaLink()" class="py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-bold transition flex items-center justify-center gap-2">
+                    <span>Kirim ke WhatsApp</span>
+                    <i data-lucide="external-link" class="w-4 h-4"></i>
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Image Lightbox -->
+    <div id="modal-image-zoom" onclick="closeModal('modal-image-zoom')" class="fixed inset-0 z-[60] hidden bg-slate-950/95 backdrop-blur-md flex items-center justify-center p-4 cursor-zoom-out">
+        <img id="zoomed-image-el" src="" alt="Bukti Foto" class="max-w-full max-h-[88vh] rounded-2xl border border-slate-700 shadow-2xl">
+    </div>
+
+    <!-- ========================================================================= -->
+    <!-- FIREBASE MODULAR SDK v10.14.1 & APPLICATION LOGIC                         -->
+    <!-- ========================================================================= -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+        import {
+            getFirestore,
+            collection,
+            doc,
+            getDocs,
+            setDoc,
+            updateDoc,
+            deleteDoc,
+            onSnapshot,
+            serverTimestamp,
+            arrayUnion
+        } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+        // Exact Firebase Configuration
+        const firebaseConfig = {
+            apiKey: "AIzaSyDfd1QEt1yOTOnsNsWnjwnHLXK7yaEArMI",
+            authDomain: "opscheck-tim.firebaseapp.com",
+            projectId: "opscheck-tim",
+            storageBucket: "opscheck-tim.firebasestorage.app",
+            messagingSenderId: "57339234284",
+            appId: "1:57339234284:web:408bf98e7482fc455ae2c9"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+
+        // Local Session & UI State
+        const SESSION_USER_KEY = 'opscheck_logged_user_id';
+        const state = {
+            users: [],
+            masterRoutines: [],
+            dailyLog: { tanggal: '', entries: {} },
+            incidentalTasks: [],
+            loggedInUserId: localStorage.getItem(SESSION_USER_KEY) || null,
+            previewUserId: null, // Supervisor preview override
+            loginDivFilter: 'ALL',
+            selectedPinUserId: null,
+            pinBuffer: '',
+            activeTab: 'routines',
+            selectedDate: getTodayISO(),
+            routineDivFilter: 'ALL',
+            routineShiftFilter: 'ALL',
+            incStatusFilter: 'ALL',
+            tempCompressedBase64: '',
+            dailyLogUnsub: null,
+            seededAttempted: false
+        };
+
+        // =====================================================================
+        // DATE & TIME UTILITIES
+        // =====================================================================
+        function getTodayISO() {
+            const now = new Date();
+            const y = now.getFullYear();
+            const m = String(now.getMonth() + 1).padStart(2, '0');
+            const d = String(now.getDate()).padStart(2, '0');
+            return `${y}-${m}-${d}`;
+        }
+
+        function getYesterdayISO() {
+            const d = new Date();
+            d.setDate(d.getDate() - 1);
+            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        }
+
+        function getCurrentHHMM() {
+            const now = new Date();
+            return `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+        }
+
+        function hhmmToMinutes(hhmm) {
+            if (!hhmm || !hhmm.includes(':')) return 0;
+            const [h, m] = hhmm.split(':').map(Number);
+            return h * 60 + m;
+        }
+
+        function updateHeaderClock() {
+            const now = new Date();
+            const dateStr = now.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'short', year: 'numeric' });
+            const timeStr = getCurrentHHMM();
+            document.getElementById('header-clock-date').textContent = `${dateStr} • ${timeStr} WIB`;
+        }
+        setInterval(updateHeaderClock, 15000);
+        updateHeaderClock();
+
+        // =====================================================================
+        // FIRESTORE REAL-TIME LISTENERS & INITIAL SEEDING
+        // =====================================================================
+        function setCloudStatus(connected, errorMsg = '') {
+            const pill = document.getElementById('cloud-status-pill');
+            const dot = document.getElementById('cloud-status-dot');
+            const text = document.getElementById('cloud-status-text');
+            const errBanner = document.getElementById('firestore-error-banner');
+
+            if (connected) {
+                pill.className = 'inline-flex items-center gap-1.5 text-[10px] sm:text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30';
+                dot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-400';
+                text.textContent = 'Live Cloud • opscheck-tim';
+                errBanner.classList.add('hidden');
+            } else {
+                pill.className = 'inline-flex items-center gap-1.5 text-[10px] sm:text-[11px] font-bold px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-300 border border-rose-500/30';
+                dot.className = 'w-1.5 h-1.5 rounded-full bg-rose-400';
+                text.textContent = 'Cloud Terputus';
+                errBanner.classList.remove('hidden');
+                if (errorMsg) {
+                    document.getElementById('firestore-error-detail').textContent = errorMsg;
+                }
+            }
+        }
+
+        async function seedInitialDataIfEmpty() {
+            if (state.seededAttempted) return;
+            state.seededAttempted = true;
+
+            try {
+                const usersSnap = await getDocs(collection(db, 'users'));
+                if (usersSnap.empty) {
+                    const starterUsers = [
+                        { id: 'u_spv', nama: 'Supervisor Utama', pin: '1234', role: 'supervisor', divisi: 'All', shift: 'All', aktif: true },
+                        { id: 'u_andi', nama: 'Andi Pratama', pin: '1111', role: 'leader', divisi: 'Picking', shift: 'Shift 1', aktif: true },
+                        { id: 'u_budi', nama: 'Budi Santoso', pin: '2222', role: 'anggota', divisi: 'Picking', shift: 'Shift 1', aktif: true },
+                        { id: 'u_citra', nama: 'Citra Dewi', pin: '3333', role: 'leader', divisi: 'Estimator', shift: 'Shift 1', aktif: true },
+                        { id: 'u_dimas', nama: 'Dimas Saputra', pin: '4444', role: 'anggota', divisi: 'Loading & QC', shift: 'Shift 2', aktif: true }
+                    ];
+                    for (const u of starterUsers) {
+                        await setDoc(doc(db, 'users', u.id), u);
+                    }
+                }
+
+                const routinesSnap = await getDocs(collection(db, 'master_routines'));
+                if (routinesSnap.empty) {
+                    const starterRoutines = [
+                        { id: 'sop_pick_1', judul: 'Cek kesiapan handheld scanner & printer label', divisi: 'Picking', shift: 'Shift 1', frekuensi: 'harian', target_jam: '07:00', cutoff_jam: '10:00', butuh_foto: false, aktif: true },
+                        { id: 'sop_pick_2', judul: 'Validasi PB masuk & pembagian zona picking', divisi: 'Picking', shift: 'Shift 1', frekuensi: 'harian', target_jam: '08:00', cutoff_jam: '12:00', butuh_foto: false, aktif: true },
+                        { id: 'sop_pick_3', judul: 'Kebersihan area staging & keranjang retur', divisi: 'Picking', shift: 'Shift 2', frekuensi: 'harian', target_jam: '16:00', cutoff_jam: '21:00', butuh_foto: true, aktif: true },
+                        { id: 'sop_est_1', judul: 'Tarik data stok & penjualan harian cabang', divisi: 'Estimator', shift: 'Shift 1', frekuensi: 'harian', target_jam: '07:30', cutoff_jam: '11:00', butuh_foto: false, aktif: true },
+                        { id: 'sop_est_2', judul: 'Generate draft Permintaan Barang (PB) reguler & promo', divisi: 'Estimator', shift: 'Shift 1', frekuensi: 'harian', target_jam: '09:30', cutoff_jam: '14:00', butuh_foto: false, aktif: true },
+                        { id: 'sop_qc_1', judul: 'Inspeksi kebersihan & suhu box armada pengiriman', divisi: 'Loading & QC', shift: 'Shift 1', frekuensi: 'harian', target_jam: '07:15', cutoff_jam: '11:00', butuh_foto: true, aktif: true },
+                        { id: 'sop_qc_2', judul: 'Verifikasi kesesuaian surat jalan vs fisik muatan', divisi: 'Loading & QC', shift: 'Shift 2', frekuensi: 'harian', target_jam: '15:30', cutoff_jam: '20:30', butuh_foto: false, aktif: true }
+                    ];
+                    for (const r of starterRoutines) {
+                        await setDoc(doc(db, 'master_routines', r.id), r);
+                    }
+                }
+
+                const incSnap = await getDocs(collection(db, 'incidental_tasks'));
+                if (incSnap.empty) {
+                    const today = getTodayISO();
+                    const starterTasks = [
+                        {
+                            id: 'inc_seed_1',
+                            judul: 'Penataan ulang rak barang retur zona B',
+                            deskripsi: 'Pisahkan karton rusak kemasan dari barang layak jual sebelum stok opname.',
+                            divisi: 'Picking',
+                            pic_id: 'u_budi',
+                            pic_name: 'Budi Santoso',
+                            prioritas: 'Urgent',
+                            deadline: today,
+                            status: 'Proses',
+                            created_at: today,
+                            completed_at: '',
+                            updates: [{ by: 'Supervisor Utama', time: '07:30', text: 'Prioritaskan jalur utama agar troli tidak terhambat.' }]
+                        },
+                        {
+                            id: 'inc_seed_2',
+                            judul: 'Rekonsiliasi buffer stok 25 SKU promo akhir tahun',
+                            deskripsi: 'Sesuaikan parameter min-max stok di sistem ERP.',
+                            divisi: 'Estimator',
+                            pic_id: 'u_citra',
+                            pic_name: 'Citra Dewi',
+                            prioritas: 'Normal',
+                            deadline: today,
+                            status: 'Todo',
+                            created_at: today,
+                            completed_at: '',
+                            updates: []
+                        },
+                        {
+                            id: 'inc_seed_3',
+                            judul: 'Kalibrasi timbangan digital loading dock 2',
+                            deskripsi: 'Pastikan selisih berat di bawah toleransi 0.1 kg.',
+                            divisi: 'Loading & QC',
+                            pic_id: 'u_dimas',
+                            pic_name: 'Dimas Saputra',
+                            prioritas: 'Normal',
+                            deadline: today,
+                            status: 'Selesai',
+                            created_at: today,
+                            completed_at: '08:15',
+                            updates: [{ by: 'Dimas Saputra', time: '08:15', text: 'Sudah dikalibrasi dengan anak timbangan 20 kg.' }]
+                        }
+                    ];
+                    for (const t of starterTasks) {
+                        await setDoc(doc(db, 'incidental_tasks', t.id), t);
+                    }
+                }
+            } catch (err) {
+                console.error('Seed error:', err);
+                setCloudStatus(false, `Gagal menginisialisasi data awal Firestore (${err.message}). Pastikan Firestore Database aktif & Security Rules mengizinkan write.`);
+            }
+        }
+
+        function initRealtimeListeners() {
+            // 1. Users Listener
+            onSnapshot(collection(db, 'users'), async (snapshot) => {
+                setCloudStatus(true);
+                if (snapshot.empty) {
+                    await seedInitialDataIfEmpty();
+                    return;
+                }
+                state.users = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+                renderCurrentView();
+            }, (err) => {
+                setCloudStatus(false, `Error membaca koleksi users: ${err.message}`);
+            });
+
+            // 2. Master Routines Listener
+            onSnapshot(collection(db, 'master_routines'), (snapshot) => {
+                state.masterRoutines = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+                renderCurrentView();
+            }, (err) => {
+                setCloudStatus(false, `Error membaca master_routines: ${err.message}`);
+            });
+
+            // 3. Incidental Tasks Listener
+            onSnapshot(collection(db, 'incidental_tasks'), (snapshot) => {
+                state.incidentalTasks = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+                renderCurrentView();
+            }, (err) => {
+                setCloudStatus(false, `Error membaca incidental_tasks: ${err.message}`);
+            });
+
+            // 4. Daily Routine Log Listener for Selected Date
+            subscribeDailyLog(state.selectedDate);
+        }
+
+        function subscribeDailyLog(dateISO) {
+            if (state.dailyLogUnsub) {
+                state.dailyLogUnsub();
+            }
+            state.selectedDate = dateISO;
+            document.getElementById('routine-date-picker').value = dateISO;
+            document.getElementById('selected-date-label').textContent = dateISO;
+
+            state.dailyLogUnsub = onSnapshot(doc(db, 'daily_routine_logs', dateISO), (docSnap) => {
+                if (docSnap.exists()) {
+                    const data = docSnap.data();
+                    state.dailyLog = { tanggal: dateISO, entries: data.entries || {} };
+                } else {
+                    state.dailyLog = { tanggal: dateISO, entries: {} };
+                }
+                renderCurrentView();
+            }, (err) => {
+                setCloudStatus(false, `Error membaca daily_routine_logs/${dateISO}: ${err.message}`);
+            });
+        }
+
+        // =====================================================================
+        // USER & ROLE ACCESS HELPERS
+        // =====================================================================
+        function getLoggedUser() {
+            return state.users.find(u => u.id === state.loggedInUserId && u.aktif) || null;
+        }
+
+        function getEffectiveUser() {
+            const logged = getLoggedUser();
+            if (!logged) return null;
+            if (logged.role === 'supervisor' && state.previewUserId) {
+                return state.users.find(u => u.id === state.previewUserId) || logged;
+            }
+            return logged;
+        }
+
+        function isEffectiveSupervisor() {
+            const u = getEffectiveUser();
+            return u && u.role === 'supervisor';
+        }
+
+        function getAllDivisions() {
+            const set = new Set(['Picking', 'Estimator', 'Loading & QC']);
+            state.users.forEach(u => {
+                if (u.divisi && u.divisi !== 'All') set.add(u.divisi);
+            });
+            state.masterRoutines.forEach(r => {
+                if (r.divisi && r.divisi !== 'All') set.add(r.divisi);
+            });
+            return Array.from(set);
+        }
+
+        function getScopedRoutines() {
+            const u = getEffectiveUser();
+            if (!u) return [];
+            const activeSOPs = state.masterRoutines.filter(r => r.aktif !== false);
+            if (u.role === 'supervisor') return activeSOPs;
+            return activeSOPs.filter(r => r.divisi === u.divisi || r.divisi === 'All');
+        }
+
+        function getScopedIncidentals() {
+            const u = getEffectiveUser();
+            if (!u) return [];
+            if (u.role === 'supervisor') return state.incidentalTasks;
+            return state.incidentalTasks.filter(t => t.divisi === u.divisi || t.pic_id === u.id);
+        }
+
+        function isSopLocked(sop, entry) {
+            if (entry && (entry.status === 'DONE' || entry.status === 'ISSUE' || entry.status === 'NA')) {
+                return false;
+            }
+            const today = getTodayISO();
+            if (state.selectedDate < today) return true;
+            if (state.selectedDate === today && sop.cutoff_jam) {
+                return hhmmToMinutes(getCurrentHHMM()) > hhmmToMinutes(sop.cutoff_jam);
+            }
+            return false;
+        }
+
+        function escapeHTML(str) {
+            if (!str) return '';
+            return String(str).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[m]);
+        }
+
+        function getInitials(name) {
+            return (name || 'U').split(' ').map(w => w[0]).slice(0, 2).join('').toUpperCase();
+        }
+
+        function showToast(msg, type = 'emerald') {
+            const container = document.getElementById('toast-container');
+            const el = document.createElement('div');
+            const colors = {
+                emerald: 'bg-slate-900 border-emerald-500/50 text-emerald-300',
+                rose: 'bg-slate-900 border-rose-500/50 text-rose-300',
+                cyan: 'bg-slate-900 border-cyan-500/50 text-cyan-300',
+                amber: 'bg-slate-900 border-amber-500/50 text-amber-300',
+                indigo: 'bg-slate-900 border-indigo-500/50 text-indigo-300'
+            };
+            el.className = `pointer-events-auto px-4 py-3 rounded-xl border shadow-2xl text-xs font-semibold animate-fade-in ${colors[type] || colors.emerald}`;
+            el.textContent = msg;
+            container.appendChild(el);
+            setTimeout(() => {
+                el.style.opacity = '0';
+                el.style.transition = 'opacity 0.25s ease';
+                setTimeout(() => el.remove(), 250);
+            }, 2800);
+        }
+
+        // =====================================================================
+        // MASTER RENDER SWITCHER (LOGIN vs WORKSPACE)
+        // =====================================================================
+        function renderCurrentView() {
+            const loggedUser = getLoggedUser();
+            const loginScreen = document.getElementById('login-screen');
+            const workspace = document.getElementById('app-workspace');
+            const headerControls = document.getElementById('header-user-controls');
+            const previewBanner = document.getElementById('preview-mode-banner');
+
+            if (!loggedUser) {
+                loginScreen.classList.remove('hidden');
+                workspace.classList.add('hidden');
+                headerControls.classList.add('hidden');
+                previewBanner.classList.add('hidden');
+                renderLoginScreen();
+                lucide.createIcons();
+                return;
+            }
+
+            // Authenticated
+            loginScreen.classList.add('hidden');
+            workspace.classList.remove('hidden');
+            headerControls.classList.remove('hidden');
+
+            const effUser = getEffectiveUser();
+            const spv = isEffectiveSupervisor();
+
+            // Preview Mode Banner
+            if (loggedUser.role === 'supervisor' && state.previewUserId && effUser.id !== loggedUser.id) {
+                previewBanner.classList.remove('hidden');
+                document.getElementById('preview-banner-text').textContent = `Mode Preview: ${effUser.nama} (${effUser.divisi}) — Kembali ke Supervisor`;
+            } else {
+                previewBanner.classList.add('hidden');
+            }
+
+            // Header Info
+            document.getElementById('header-avatar').textContent = getInitials(effUser.nama);
+            document.getElementById('header-user-name').textContent = effUser.nama;
+            document.getElementById('header-user-role').textContent = effUser.role;
+            document.getElementById('header-user-div').textContent = `${effUser.divisi === 'All' ? 'Semua Divisi' : effUser.divisi} • ${effUser.shift}`;
+
+            // Role-based UI Isolation
+            const lockBanner = document.getElementById('division-lock-banner');
+            const spvOverview = document.getElementById('supervisor-overview-card');
+            const tabUsers = document.getElementById('nav-tab-users');
+            const tabMasters = document.getElementById('nav-tab-masters');
+            const routineDivWrapper = document.getElementById('routine-div-filter-wrapper');
+
+            if (spv) {
+                lockBanner.classList.add('hidden');
+                spvOverview.classList.remove('hidden');
+                tabUsers.classList.remove('hidden');
+                tabMasters.classList.remove('hidden');
+                routineDivWrapper.classList.remove('hidden');
+                renderSupervisorOverview();
+            } else {
+                lockBanner.classList.remove('hidden');
+                document.getElementById('division-lock-title').textContent = `Area Kerja Terisolasi: Divisi ${effUser.divisi}`;
+                spvOverview.classList.add('hidden');
+                tabUsers.classList.add('hidden');
+                tabMasters.classList.add('hidden');
+                routineDivWrapper.classList.add('hidden');
+                if (state.activeTab === 'users' || state.activeTab === 'masters') {
+                    state.activeTab = 'routines';
+                }
+            }
+
+            // Tab Active States
+            ['routines', 'incidental', 'users', 'masters'].forEach(t => {
+                const btn = document.getElementById(`nav-tab-${t}`);
+                const panel = document.getElementById(`panel-${t}`);
+                if (state.activeTab === t) {
+                    btn.classList.remove('text-slate-400', 'hover:text-slate-200', 'font-semibold');
+                    btn.classList.add('bg-slate-800', 'text-white', 'font-bold', 'shadow');
+                    panel.classList.remove('hidden');
+                } else {
+                    btn.classList.remove('bg-slate-800', 'text-white', 'font-bold', 'shadow');
+                    btn.classList.add('text-slate-400', 'hover:text-slate-200', 'font-semibold');
+                    panel.classList.add('hidden');
+                }
+            });
+
+            renderKPIs();
+            renderRoutinesTab();
+            renderIncidentalTab();
+            if (spv) {
+                renderUsersTab();
+                renderMastersTab();
+            }
+
+            lucide.createIcons();
+        }
+
+        // =====================================================================
+        // PIN LOGIN SCREEN LOGIC
+        // =====================================================================
+        function renderLoginScreen() {
+            const divs = ['ALL', ...getAllDivisions()];
+            document.getElementById('login-division-filters').innerHTML = divs.map(d => {
+                const active = state.loginDivFilter === d;
+                return `<button onclick="setLoginDivFilter('${escapeHTML(d)}')" class="px-3.5 py-1.5 rounded-xl text-xs transition shrink-0 ${active ? 'font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40' : 'font-semibold bg-slate-950 text-slate-400 border border-slate-800 hover:text-slate-200'}">${d === 'ALL' ? 'Semua Divisi' : escapeHTML(d)}</button>`;
+            }).join('');
+
+            const activeUsers = state.users.filter(u => u.aktif !== false);
+            const filtered = state.loginDivFilter === 'ALL'
+                ? activeUsers
+                : activeUsers.filter(u => u.divisi === state.loginDivFilter || u.divisi === 'All');
+
+            const grid = document.getElementById('login-users-grid');
+            if (filtered.length === 0) {
+                grid.innerHTML = `<div class="col-span-full text-center py-6 text-xs text-slate-400">Belum ada user aktif di divisi ini.</div>`;
+                return;
+            }
+
+            grid.innerHTML = filtered.map(u => `
+                <button onclick="selectLoginUser('${u.id}')" class="flex items-center justify-between p-4 rounded-2xl bg-slate-950 hover:bg-slate-800/90 border border-slate-800 hover:border-cyan-500/50 transition text-left group">
+                    <div class="flex items-center gap-3">
+                        <div class="w-11 h-11 rounded-2xl ${u.role === 'supervisor' ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30' : 'bg-indigo-500/20 text-indigo-300 border border-indigo-500/30'} flex items-center justify-center text-sm font-extrabold shrink-0">
+                            ${getInitials(u.nama)}
+                        </div>
+                        <div>
+                            <p class="text-sm font-bold text-white group-hover:text-cyan-300 transition">${escapeHTML(u.nama)}</p>
+                            <p class="text-xs text-slate-400 mt-0.5">
+                                <span class="capitalize font-semibold text-slate-300">${escapeHTML(u.role)}</span> • ${u.divisi === 'All' ? 'Semua Divisi' : escapeHTML(u.divisi)} (${escapeHTML(u.shift)})
+                            </p>
+                        </div>
+                    </div>
+                    <i data-lucide="chevron-right" class="w-5 h-5 text-slate-500 group-hover:text-cyan-400 transition"></i>
+                </button>
+            `).join('');
+        }
+
+        window.setLoginDivFilter = function(div) {
+            state.loginDivFilter = div;
+            renderLoginScreen();
+            lucide.createIcons();
+        };
+
+        window.selectLoginUser = function(userId) {
+            const u = state.users.find(x => x.id === userId);
+            if (!u) return;
+            state.selectedPinUserId = userId;
+            state.pinBuffer = '';
+            document.getElementById('pin-user-avatar').textContent = getInitials(u.nama);
+            document.getElementById('pin-user-name').textContent = u.nama;
+            document.getElementById('pin-user-meta').textContent = `${u.role.toUpperCase()} • ${u.divisi === 'All' ? 'Semua Divisi' : u.divisi}`;
+            updatePinDots();
+            document.getElementById('login-step-select').classList.add('hidden');
+            document.getElementById('login-step-pin').classList.remove('hidden');
+        };
+
+        window.backToUserSelect = function() {
+            state.selectedPinUserId = null;
+            state.pinBuffer = '';
+            document.getElementById('login-step-pin').classList.add('hidden');
+            document.getElementById('login-step-select').classList.remove('hidden');
+        };
+
+        window.pressPinDigit = function(digit) {
+            if (!state.selectedPinUserId || state.pinBuffer.length >= 4) return;
+            state.pinBuffer += digit;
+            updatePinDots();
+            if (state.pinBuffer.length === 4) {
+                verifyPinAttempt();
+            }
+        };
+
+        window.backspacePinDigit = function() {
+            state.pinBuffer = state.pinBuffer.slice(0, -1);
+            updatePinDots();
+        };
+
+        window.clearPinDigits = function() {
+            state.pinBuffer = '';
+            updatePinDots();
+        };
+
+        function updatePinDots() {
+            const dots = document.querySelectorAll('.pin-dot');
+            dots.forEach((dot, idx) => {
+                if (idx < state.pinBuffer.length) {
+                    dot.classList.remove('border-slate-600', 'bg-transparent');
+                    dot.classList.add('border-cyan-400', 'bg-cyan-400', 'scale-110');
+                } else {
+                    dot.classList.remove('border-cyan-400', 'bg-cyan-400', 'scale-110');
+                    dot.classList.add('border-slate-600', 'bg-transparent');
+                }
+            });
+        }
+
+        function verifyPinAttempt() {
+            const target = state.users.find(u => u.id === state.selectedPinUserId);
+            if (!target) return;
+
+            if (state.pinBuffer === String(target.pin)) {
+                state.loggedInUserId = target.id;
+                state.previewUserId = null;
+                localStorage.setItem(SESSION_USER_KEY, target.id);
+                state.selectedPinUserId = null;
+                state.pinBuffer = '';
+                document.getElementById('login-step-pin').classList.add('hidden');
+                document.getElementById('login-step-select').classList.remove('hidden');
+                showToast(`Selamat datang, ${target.nama}!`, 'emerald');
+                renderCurrentView();
+            } else {
+                const dotsBox = document.getElementById('pin-dots-container');
+                dotsBox.classList.add('animate-shake');
+                showToast('PIN salah! Silakan masukkan ulang.', 'rose');
+                setTimeout(() => {
+                    dotsBox.classList.remove('animate-shake');
+                    state.pinBuffer = '';
+                    updatePinDots();
+                }, 320);
+            }
+        }
+
+        // Physical Keyboard Support for PIN Pad
+        window.addEventListener('keydown', (e) => {
+            if (getLoggedUser() || !state.selectedPinUserId) return;
+            if (/^[0-9]$/.test(e.key)) {
+                pressPinDigit(e.key);
+            } else if (e.key === 'Backspace') {
+                backspacePinDigit();
+            } else if (e.key === 'Escape') {
+                backToUserSelect();
+            }
+        });
+
+        window.logoutUser = function() {
+            state.loggedInUserId = null;
+            state.previewUserId = null;
+            localStorage.removeItem(SESSION_USER_KEY);
+            renderCurrentView();
+        };
+
+        window.previewUserView = function(userId) {
+            state.previewUserId = userId;
+            state.activeTab = 'routines';
+            renderCurrentView();
+            const u = getEffectiveUser();
+            showToast(`Mode Preview: Tampilan ${u.nama} (${u.divisi})`, 'amber');
+        };
+
+        window.exitPreviewMode = function() {
+            state.previewUserId = null;
+            renderCurrentView();
+            showToast('Kembali ke tampilan penuh Supervisor.', 'emerald');
+        };
+
+        window.switchTab = function(tabName) {
+            state.activeTab = tabName;
+            renderCurrentView();
+        };
+
+        // =====================================================================
+        // KPI & SUPERVISOR DIVISION OVERVIEW
+        // =====================================================================
+        function renderSupervisorOverview() {
+            const divs = getAllDivisions();
+            const activeSOPs = state.masterRoutines.filter(r => r.aktif !== false);
+            const entries = state.dailyLog.entries || {};
+
+            document.getElementById('supervisor-division-grid').innerHTML = divs.map(div => {
+                const divSops = activeSOPs.filter(r => r.divisi === div);
+                const done = divSops.filter(r => {
+                    const e = entries[r.id];
+                    return e && (e.status === 'DONE' || e.status === 'NA');
+                }).length;
+                const issues = divSops.filter(r => entries[r.id] && entries[r.id].status === 'ISSUE').length;
+                const missed = divSops.filter(r => isSopLocked(r, entries[r.id])).length;
+                const pct = divSops.length > 0 ? Math.round((done / divSops.length) * 100) : 0;
+
+                return `
+                <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold text-white">${escapeHTML(div)}</span>
+                        <span class="text-xs font-extrabold text-emerald-400">${done}/${divSops.length} (${pct}%)</span>
+                    </div>
+                    <div class="w-full bg-slate-800 h-1.5 rounded-full overflow-hidden">
+                        <div class="bg-emerald-500 h-full rounded-full transition-all duration-300" style="width: ${pct}%"></div>
+                    </div>
+                    <div class="flex items-center justify-between text-[11px] text-slate-400">
+                        <span class="${issues > 0 ? 'text-rose-400 font-semibold' : ''}">Kendala: ${issues}</span>
+                        <span class="${missed > 0 ? 'text-amber-400 font-semibold' : ''}">Terlewat: ${missed}</span>
+                    </div>
+                </div>`;
+            }).join('');
+        }
+
+        function renderKPIs() {
+            const sops = getScopedRoutines();
+            const entries = state.dailyLog.entries || {};
+            const total = sops.length;
+            const done = sops.filter(r => {
+                const e = entries[r.id];
+                return e && (e.status === 'DONE' || e.status === 'NA');
+            }).length;
+            const alerts = sops.filter(r => {
+                const e = entries[r.id];
+                return (e && e.status === 'ISSUE') || isSopLocked(r, e);
+            }).length;
+
+            const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+            document.getElementById('kpi-sop-done').textContent = done;
+            document.getElementById('kpi-sop-total').textContent = `/ ${total}`;
+            document.getElementById('kpi-sop-bar').style.width = `${pct}%`;
+
+            document.getElementById('kpi-alert-num').textContent = alerts;
+            document.getElementById('kpi-alert-desc').textContent = alerts > 0 ? 'Perlu tindak lanjut / override' : 'Aman terkendali';
+
+            const incs = getScopedIncidentals();
+            const activeInc = incs.filter(t => t.status !== 'Selesai').length;
+            const doneInc = incs.filter(t => t.status === 'Selesai').length;
+            document.getElementById('kpi-inc-active').textContent = activeInc;
+            document.getElementById('kpi-inc-done').textContent = `${doneInc} selesai`;
+            document.getElementById('tab-badge-inc').textContent = activeInc;
+        }
+
+        // =====================================================================
+        // TAB 1: CHECKLIST RUTIN (ANTI-BACKDATE & SERVER TIMESTAMP)
+        // =====================================================================
+        window.selectDatePreset = function(preset) {
+            const targetDate = preset === 'yesterday' ? getYesterdayISO() : getTodayISO();
+            subscribeDailyLog(targetDate);
+        };
+
+        window.selectCustomDate = function(dateISO) {
+            if (!dateISO) return;
+            subscribeDailyLog(dateISO);
+        };
+
+        window.setRoutineDivFilter = function(div) {
+            state.routineDivFilter = div;
+            renderRoutinesTab();
+            lucide.createIcons();
+        };
+
+        window.setShiftFilter = function(shift) {
+            state.routineShiftFilter = shift;
+            renderRoutinesTab();
+            lucide.createIcons();
+        };
+
+        function renderRoutinesTab() {
+            const today = getTodayISO();
+            const yesterday = getYesterdayISO();
+
+            const btnToday = document.getElementById('btn-date-today');
+            const btnYesterday = document.getElementById('btn-date-yesterday');
+            btnToday.className = state.selectedDate === today
+                ? 'px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-600 text-white shadow transition'
+                : 'px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-950 text-slate-400 border border-slate-800 hover:text-slate-200 transition';
+            btnYesterday.className = state.selectedDate === yesterday
+                ? 'px-3.5 py-2 rounded-xl text-xs font-bold bg-rose-600 text-white shadow transition'
+                : 'px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-950 text-slate-400 border border-slate-800 hover:text-slate-200 transition';
+
+            if (isEffectiveSupervisor()) {
+                const divs = ['ALL', ...getAllDivisions()];
+                document.getElementById('routine-div-pills').innerHTML = divs.map(d => {
+                    const active = state.routineDivFilter === d;
+                    return `<button onclick="setRoutineDivFilter('${escapeHTML(d)}')" class="px-3 py-1.5 rounded-xl text-xs transition shrink-0 ${active ? 'font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40' : 'font-semibold bg-slate-900 text-slate-400 border border-slate-800 hover:text-slate-200'}">${d === 'ALL' ? 'Semua Divisi' : escapeHTML(d)}</button>`;
+                }).join('');
+            }
+
+            document.querySelectorAll('.shift-pill').forEach(btn => {
+                const active = btn.getAttribute('data-shift') === state.routineShiftFilter;
+                btn.className = active
+                    ? 'shift-pill px-3 py-1.5 rounded-xl text-xs font-bold bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 shrink-0 transition'
+                    : 'shift-pill px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-900 text-slate-400 border border-slate-800 hover:text-slate-200 shrink-0 transition';
+            });
+
+            let list = getScopedRoutines();
+            if (isEffectiveSupervisor() && state.routineDivFilter !== 'ALL') {
+                list = list.filter(r => r.divisi === state.routineDivFilter);
+            }
+            if (state.routineShiftFilter !== 'ALL') {
+                list = list.filter(r => r.shift === state.routineShiftFilter || r.shift === 'All');
+            }
+
+            const grid = document.getElementById('routines-grid');
+            if (list.length === 0) {
+                grid.innerHTML = `<div class="col-span-full bg-slate-900 border border-slate-800 rounded-2xl p-8 text-center text-xs text-slate-400">Tidak ada jadwal SOP rutin untuk filter yang dipilih.</div>`;
+                return;
+            }
+
+            const entries = state.dailyLog.entries || {};
+            const spv = isEffectiveSupervisor();
+
+            grid.innerHTML = list.map(sop => {
+                const entry = entries[sop.id] || null;
+                const status = entry ? entry.status : 'PENDING';
+                const locked = isSopLocked(sop, entry);
+
+                let borderClass = 'border-slate-800';
+                if (status === 'DONE') borderClass = 'border-emerald-500/40';
+                if (status === 'ISSUE') borderClass = 'border-rose-500/50';
+                if (locked) borderClass = 'border-rose-500/40 bg-rose-950/10';
+
+                return `
+                <article class="bg-slate-900 border ${borderClass} rounded-2xl p-4 flex flex-col justify-between gap-3.5 transition">
+                    <div class="space-y-2">
+                        <div class="flex flex-wrap items-center justify-between gap-1.5">
+                            <div class="flex flex-wrap items-center gap-1.5">
+                                <span class="text-[11px] font-bold px-2 py-0.5 rounded-md bg-indigo-500/15 text-indigo-300 border border-indigo-500/25">${escapeHTML(sop.divisi)}</span>
+                                <span class="text-[11px] font-medium px-2 py-0.5 rounded-md bg-slate-800 text-slate-300">${escapeHTML(sop.shift)}</span>
+                                ${sop.butuh_foto ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-300 border border-amber-500/30">📷 Wajib Foto</span>` : ''}
+                            </div>
+                            <span class="text-[11px] text-slate-400">Target <strong>${escapeHTML(sop.target_jam)}</strong> • Cut-off <strong class="text-rose-300">${escapeHTML(sop.cutoff_jam)}</strong></span>
+                        </div>
+
+                        <h3 class="text-sm sm:text-[15px] font-bold leading-snug ${status === 'DONE' ? 'text-emerald-100' : status === 'NA' ? 'text-slate-500 line-through' : 'text-white'}">
+                            ${escapeHTML(sop.judul)}
+                        </h3>
+
+                        <!-- Locked / Missed Alert -->
+                        ${locked ? `
+                            <div class="bg-rose-500/10 border border-rose-500/35 rounded-xl p-3 flex items-center justify-between gap-2">
+                                <div class="flex items-center gap-2 text-rose-300 text-xs font-bold">
+                                    <i data-lucide="lock" class="w-4 h-4 shrink-0"></i>
+                                    <span>TERLEWAT (Terkunci)</span>
+                                </div>
+                                ${spv ? `<button onclick="openOverrideModal('${sop.id}')" class="px-2.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-[11px] font-extrabold transition shrink-0">Validasi Override</button>` : ''}
+                            </div>` : ''}
+
+                        <!-- DONE Info -->
+                        ${status === 'DONE' ? `
+                            <div class="text-xs bg-emerald-500/10 border border-emerald-500/25 text-emerald-300 p-2.5 rounded-xl space-y-1.5">
+                                <div class="flex flex-wrap items-center justify-between gap-1.5">
+                                    <span>✅ Selesai oleh <strong>${escapeHTML(entry.by_name)}</strong> • ${escapeHTML(entry.time_str)}</span>
+                                    ${entry.late_minutes > 0 ? `<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40">Terlambat +${entry.late_minutes} mnt</span>` : ''}
+                                </div>
+                                ${entry.photo_base64 ? `<img onclick="zoomImage('${entry.photo_base64}')" src="${entry.photo_base64}" alt="Bukti SOP" class="w-full max-h-32 object-cover rounded-lg border border-emerald-500/30 cursor-zoom-in">` : ''}
+                                ${entry.override_note ? `<p class="text-[11px] text-amber-300 font-medium">🛡️ Override oleh ${escapeHTML(entry.override_by)} (${escapeHTML(entry.override_time)}): "${escapeHTML(entry.override_note)}"</p>` : ''}
+                            </div>` : ''}
+
+                        <!-- ISSUE Info -->
+                        ${status === 'ISSUE' ? `
+                            <div class="text-xs bg-rose-500/10 border border-rose-500/35 text-rose-200 p-2.5 rounded-xl space-y-1.5">
+                                <div class="font-bold text-rose-300">⚠️ Kendala (${escapeHTML(entry.by_name)} • ${escapeHTML(entry.time_str)})</div>
+                                <p class="text-slate-200">${escapeHTML(entry.note)}</p>
+                                ${entry.photo_base64 ? `<img onclick="zoomImage('${entry.photo_base64}')" src="${entry.photo_base64}" alt="Bukti Kendala" class="w-full max-h-32 object-cover rounded-lg border border-rose-500/30 cursor-zoom-in">` : ''}
+                            </div>` : ''}
+
+                        <!-- N/A Info -->
+                        ${status === 'NA' ? `
+                            <div class="text-xs bg-slate-800/80 border border-slate-700 text-slate-300 p-2.5 rounded-xl space-y-1">
+                                <div>⚪ N/A oleh <strong>${escapeHTML(entry.by_name)}</strong> • ${escapeHTML(entry.time_str)}</div>
+                                ${entry.override_note ? `<p class="text-[11px] text-amber-300 font-medium">🛡️ Override oleh ${escapeHTML(entry.override_by)} (${escapeHTML(entry.override_time)}): "${escapeHTML(entry.override_note)}"</p>` : ''}
+                            </div>` : ''}
+                    </div>
+
+                    <!-- Action Buttons -->
+                    <div class="grid grid-cols-3 gap-2 pt-1">
+                        <button ${locked ? 'disabled' : ''} onclick="handleClickDone('${sop.id}')" class="py-2.5 px-2 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1 ${locked ? 'bg-slate-950 text-slate-600 border border-slate-800/60 cursor-not-allowed' : status === 'DONE' ? 'bg-emerald-600 text-white shadow' : 'bg-slate-800 hover:bg-emerald-600/20 text-slate-200 hover:text-emerald-300 border border-slate-700'}">
+                            ${locked ? '<i data-lucide="lock" class="w-3.5 h-3.5"></i>' : ''}
+                            <span>Selesai</span>
+                        </button>
+
+                        <button ${locked ? 'disabled' : ''} onclick="openIssueModal('${sop.id}')" class="py-2.5 px-2 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1 ${locked ? 'bg-slate-950 text-slate-600 border border-slate-800/60 cursor-not-allowed' : status === 'ISSUE' ? 'bg-rose-600 text-white shadow' : 'bg-slate-800 hover:bg-rose-600/20 text-slate-200 hover:text-rose-300 border border-slate-700'}">
+                            ${locked ? '<i data-lucide="lock" class="w-3.5 h-3.5"></i>' : ''}
+                            <span>Kendala</span>
+                        </button>
+
+                        <button ${locked ? 'disabled' : ''} onclick="handleClickNA('${sop.id}')" class="py-2.5 px-2 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1 ${locked ? 'bg-slate-950 text-slate-600 border border-slate-800/60 cursor-not-allowed' : status === 'NA' ? 'bg-slate-600 text-white' : 'bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-slate-200 border border-slate-700'}">
+                            ${locked ? '<i data-lucide="lock" class="w-3.5 h-3.5"></i>' : ''}
+                            <span>N/A</span>
+                        </button>
+                    </div>
+                </article>`;
+            }).join('');
+        }
+
+        async function writeRoutineEntry(routineId, payload) {
+            const logRef = doc(db, 'daily_routine_logs', state.selectedDate);
+            await setDoc(logRef, {
+                tanggal: state.selectedDate,
+                entries: {
+                    [routineId]: payload
+                }
+            }, { merge: true });
+        }
+
+        window.handleClickDone = async function(routineId) {
+            const sop = state.masterRoutines.find(r => r.id === routineId);
+            if (!sop) return;
+            const entry = (state.dailyLog.entries || {})[routineId];
+            if (isSopLocked(sop, entry)) return;
+
+            if (sop.butuh_foto) {
+                state.tempCompressedBase64 = '';
+                document.getElementById('photo-done-routine-id').value = routineId;
+                document.getElementById('photo-done-title').textContent = sop.judul;
+                document.getElementById('photo-done-preview').classList.add('hidden');
+                document.getElementById('photo-done-placeholder').classList.remove('hidden');
+                document.getElementById('modal-photo-done').classList.remove('hidden');
+                return;
+            }
+
+            await saveRoutineDone(sop, '');
+        };
+
+        window.submitPhotoDone = async function() {
+            const routineId = document.getElementById('photo-done-routine-id').value;
+            const sop = state.masterRoutines.find(r => r.id === routineId);
+            if (!sop) return;
+            if (!state.tempCompressedBase64) {
+                showToast('SOP ini wajib melampirkan bukti foto!', 'rose');
+                return;
+            }
+            closeModal('modal-photo-done');
+            await saveRoutineDone(sop, state.tempCompressedBase64);
+        };
+
+        async function saveRoutineDone(sop, photoBase64) {
+            const user = getEffectiveUser();
+            const nowHHMM = getCurrentHHMM();
+            const diffMin = hhmmToMinutes(nowHHMM) - hhmmToMinutes(sop.target_jam);
+            const lateMinutes = (state.selectedDate === getTodayISO() && diffMin > 0) ? diffMin : 0;
+
+            try {
+                await writeRoutineEntry(sop.id, {
+                    status: 'DONE',
+                    by_id: user.id,
+                    by_name: user.nama,
+                    time_str: nowHHMM,
+                    server_ts: serverTimestamp(),
+                    late_minutes: lateMinutes,
+                    note: '',
+                    photo_base64: photoBase64 || '',
+                    override_by: '',
+                    override_note: '',
+                    override_time: ''
+                });
+                showToast(
+                    lateMinutes > 0
+                        ? `SOP selesai (Terlambat +${lateMinutes} mnt)`
+                        : `SOP selesai tepat waktu (${nowHHMM})`,
+                    lateMinutes > 0 ? 'amber' : 'emerald'
+                );
+            } catch (err) {
+                showToast(`Gagal menyimpan: ${err.message}`, 'rose');
+            }
+        }
+
+        window.handleClickNA = async function(routineId) {
+            const sop = state.masterRoutines.find(r => r.id === routineId);
+            if (!sop) return;
+            const entry = (state.dailyLog.entries || {})[routineId];
+            if (isSopLocked(sop, entry)) return;
+
+            const user = getEffectiveUser();
+            const nowHHMM = getCurrentHHMM();
+            try {
+                await writeRoutineEntry(sop.id, {
+                    status: 'NA',
+                    by_id: user.id,
+                    by_name: user.nama,
+                    time_str: nowHHMM,
+                    server_ts: serverTimestamp(),
+                    late_minutes: 0,
+                    note: '',
+                    photo_base64: '',
+                    override_by: '',
+                    override_note: '',
+                    override_time: ''
+                });
+                showToast('Ditandai N/A.', 'cyan');
+            } catch (err) {
+                showToast(`Gagal menyimpan: ${err.message}`, 'rose');
+            }
+        };
+
+        // Issue Modal
+        window.openIssueModal = function(routineId) {
+            const sop = state.masterRoutines.find(r => r.id === routineId);
+            if (!sop) return;
+            const entry = (state.dailyLog.entries || {})[routineId];
+            if (isSopLocked(sop, entry)) return;
+
+            state.tempCompressedBase64 = (entry && entry.photo_base64) || '';
+            document.getElementById('issue-routine-id').value = routineId;
+            document.getElementById('issue-modal-title').textContent = sop.judul;
+            document.getElementById('issue-note-input').value = (entry && entry.note) || '';
+
+            const preview = document.getElementById('issue-preview');
+            const placeholder = document.getElementById('issue-placeholder');
+            if (state.tempCompressedBase64) {
+                preview.src = state.tempCompressedBase64;
+                preview.classList.remove('hidden');
+                placeholder.classList.add('hidden');
+            } else {
+                preview.classList.add('hidden');
+                placeholder.classList.remove('hidden');
+            }
+            document.getElementById('modal-issue').classList.remove('hidden');
+        };
+
+        window.submitRoutineIssue = async function() {
+            const routineId = document.getElementById('issue-routine-id').value;
+            const note = document.getElementById('issue-note-input').value.trim();
+            if (!note) {
+                showToast('Harap isi keterangan kendala!', 'rose');
+                return;
+            }
+            const user = getEffectiveUser();
+            const nowHHMM = getCurrentHHMM();
+            try {
+                await writeRoutineEntry(routineId, {
+                    status: 'ISSUE',
+                    by_id: user.id,
+                    by_name: user.nama,
+                    time_str: nowHHMM,
+                    server_ts: serverTimestamp(),
+                    late_minutes: 0,
+                    note,
+                    photo_base64: state.tempCompressedBase64 || '',
+                    override_by: '',
+                    override_note: '',
+                    override_time: ''
+                });
+                closeModal('modal-issue');
+                showToast('Laporan kendala tersimpan ke cloud!', 'rose');
+            } catch (err) {
+                showToast(`Gagal menyimpan kendala: ${err.message}`, 'rose');
+            }
+        };
+
+        // Supervisor Override Modal
+        window.openOverrideModal = function(routineId) {
+            if (!isEffectiveSupervisor()) return;
+            const sop = state.masterRoutines.find(r => r.id === routineId);
+            if (!sop) return;
+            document.getElementById('override-routine-id').value = routineId;
+            document.getElementById('override-modal-title').textContent = `${sop.judul} (${sop.divisi})`;
+            document.getElementById('override-note').value = '';
+            document.getElementById('modal-override').classList.remove('hidden');
+        };
+
+        window.submitSupervisorOverride = async function() {
+            if (!isEffectiveSupervisor()) return;
+            const routineId = document.getElementById('override-routine-id').value;
+            const decision = document.getElementById('override-status').value;
+            const note = document.getElementById('override-note').value.trim();
+            if (!note) {
+                showToast('Catatan audit override wajib diisi!', 'rose');
+                return;
+            }
+            const spv = getEffectiveUser();
+            const nowHHMM = getCurrentHHMM();
+            try {
+                await writeRoutineEntry(routineId, {
+                    status: decision,
+                    by_id: spv.id,
+                    by_name: spv.nama,
+                    time_str: nowHHMM,
+                    server_ts: serverTimestamp(),
+                    late_minutes: 0,
+                    note: '',
+                    photo_base64: '',
+                    override_by: spv.nama,
+                    override_note: note,
+                    override_time: nowHHMM
+                });
+                closeModal('modal-override');
+                showToast('Validasi Override berhasil disimpan!', 'amber');
+            } catch (err) {
+                showToast(`Gagal menyimpan override: ${err.message}`, 'rose');
+            }
+        };
+
+        // =====================================================================
+        // CLIENT-SIDE CAMERA COMPRESSION (< 150 KB BASE64)
+        // =====================================================================
+        window.handleCompressedPhoto = function(event, prefix) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const img = new Image();
+                img.onload = function() {
+                    const canvas = document.createElement('canvas');
+                    const maxW = 800;
+                    const scale = Math.min(1, maxW / img.width);
+                    canvas.width = Math.round(img.width * scale);
+                    canvas.height = Math.round(img.height * scale);
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+                    let quality = 0.65;
+                    let dataUrl = canvas.toDataURL('image/jpeg', quality);
+                    // Ensure strictly < 150 KB (~200,000 base64 chars)
+                    while (dataUrl.length > 195000 && quality > 0.25) {
+                        quality -= 0.1;
+                        dataUrl = canvas.toDataURL('image/jpeg', quality);
+                    }
+
+                    state.tempCompressedBase64 = dataUrl;
+                    const kb = Math.round((dataUrl.length * 3) / 4 / 1024);
+
+                    const previewEl = document.getElementById(`${prefix}-preview`);
+                    const placeholderEl = document.getElementById(`${prefix}-placeholder`);
+                    previewEl.src = dataUrl;
+                    previewEl.classList.remove('hidden');
+                    placeholderEl.classList.add('hidden');
+                    showToast(`Foto dikompres otomatis (${kb} KB)`, 'cyan');
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        };
+
+        window.zoomImage = function(src) {
+            document.getElementById('zoomed-image-el').src = src;
+            document.getElementById('modal-image-zoom').classList.remove('hidden');
+        };
+
+        // =====================================================================
+        // TAB 2: PROJECT & TUGAS INSIDENTAL
+        // =====================================================================
+        window.setIncStatusFilter = function(status) {
+            state.incStatusFilter = status;
+            renderIncidentalTab();
+            lucide.createIcons();
+        };
+
+        function renderIncidentalTab() {
+            document.querySelectorAll('.inc-pill').forEach(btn => {
+                const active = btn.getAttribute('data-inc') === state.incStatusFilter;
+                btn.className = active
+                    ? 'inc-pill px-3 py-1.5 rounded-xl text-xs font-bold bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 shrink-0 transition'
+                    : 'inc-pill px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-900 text-slate-400 border border-slate-800 hover:text-slate-200 shrink-0 transition';
+            });
+
+            let tasks = getScopedIncidentals();
+            if (state.incStatusFilter !== 'ALL') {
+                tasks = tasks.filter(t => t.status === state.incStatusFilter);
+            }
+
+            const grid = document.getElementById('incidental-grid');
+            if (tasks.length === 0) {
+                grid.innerHTML = `<div class="col-span-full bg-slate-900 border border-slate-800 rounded-2xl p-8 text-center text-xs text-slate-400">Tidak ada tugas insidental pada kategori ini.</div>`;
+                return;
+            }
+
+            grid.innerHTML = tasks.map(t => {
+                const isDone = t.status === 'Selesai';
+                const updates = t.updates || [];
+                return `
+                <article class="bg-slate-900 border ${isDone ? 'border-emerald-500/30' : 'border-slate-800'} rounded-2xl p-4 flex flex-col justify-between gap-4">
+                    <div class="space-y-2.5">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div class="flex items-center gap-1.5">
+                                <span class="text-[11px] font-bold px-2 py-0.5 rounded-md bg-indigo-500/15 text-indigo-300 border border-indigo-500/25">${escapeHTML(t.divisi)}</span>
+                                <span class="text-[11px] font-bold px-2 py-0.5 rounded-full ${t.prioritas === 'Urgent' ? 'bg-rose-500/15 text-rose-400 border border-rose-500/30' : 'bg-slate-800 text-slate-300'}">${escapeHTML(t.prioritas)}</span>
+                            </div>
+                            <span class="text-[11px] font-semibold ${isDone ? 'text-emerald-400' : 'text-amber-300'}">
+                                ${isDone ? `Selesai ${escapeHTML(t.completed_at || '')}` : `Deadline: ${escapeHTML(t.deadline)}`}
+                            </span>
+                        </div>
+
+                        <div>
+                            <h3 class="text-sm sm:text-base font-bold ${isDone ? 'text-slate-400 line-through' : 'text-white'}">${escapeHTML(t.judul)}</h3>
+                            <p class="text-[11px] text-slate-400 mt-0.5">PIC: <strong class="text-slate-200">${escapeHTML(t.pic_name)}</strong></p>
+                            ${t.deskripsi ? `<p class="text-xs text-slate-400 mt-1.5 leading-relaxed">${escapeHTML(t.deskripsi)}</p>` : ''}
+                        </div>
+
+                        <div class="bg-slate-950 p-1 rounded-xl border border-slate-800 grid grid-cols-3 gap-1">
+                            <button onclick="changeIncStatus('${t.id}', 'Todo')" class="py-1.5 rounded-lg text-xs font-bold transition ${t.status === 'Todo' ? 'bg-slate-800 text-white shadow' : 'text-slate-500 hover:text-slate-300'}">Todo</button>
+                            <button onclick="changeIncStatus('${t.id}', 'Proses')" class="py-1.5 rounded-lg text-xs font-bold transition ${t.status === 'Proses' ? 'bg-cyan-600 text-slate-950 shadow' : 'text-slate-500 hover:text-cyan-300'}">Proses</button>
+                            <button onclick="changeIncStatus('${t.id}', 'Selesai')" class="py-1.5 rounded-lg text-xs font-bold transition ${t.status === 'Selesai' ? 'bg-emerald-600 text-white shadow' : 'text-slate-500 hover:text-emerald-300'}">Selesai</button>
+                        </div>
+                    </div>
+
+                    <div class="border-t border-slate-800/80 pt-3 space-y-2">
+                        <span class="text-[11px] font-semibold text-slate-400">Log Progres (${updates.length})</span>
+                        ${updates.length > 0 ? `
+                            <div class="space-y-1.5 max-h-24 overflow-y-auto pr-1">
+                                ${updates.map(u => `
+                                    <div class="text-[11px] bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-1.5">
+                                        <span class="font-bold text-slate-300">${escapeHTML(u.by)}</span>
+                                        <span class="text-slate-500 mx-1">• ${escapeHTML(u.time)}</span>
+                                        <p class="text-slate-300 mt-0.5">${escapeHTML(u.text)}</p>
+                                    </div>`).join('')}
+                            </div>` : ''}
+                        <form onsubmit="submitIncComment(event, '${t.id}')" class="flex items-center gap-1.5">
+                            <input type="text" id="inc-comment-${t.id}" placeholder="Update progres..." class="flex-1 bg-slate-950 border border-slate-800 focus:border-cyan-500 focus:outline-none rounded-xl px-3 py-2 text-xs text-white placeholder-slate-500">
+                            <button type="submit" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-cyan-600 text-slate-200 hover:text-slate-950 text-xs font-bold transition">Kirim</button>
+                        </form>
+                    </div>
+                </article>`;
+            }).join('');
+        }
+
+        window.changeIncStatus = async function(taskId, newStatus) {
+            const task = state.incidentalTasks.find(t => t.id === taskId);
+            if (!task || task.status === newStatus) return;
+            const user = getEffectiveUser();
+            const nowHHMM = getCurrentHHMM();
+            try {
+                await updateDoc(doc(db, 'incidental_tasks', taskId), {
+                    status: newStatus,
+                    completed_at: newStatus === 'Selesai' ? nowHHMM : '',
+                    updates: arrayUnion({ by: user.nama, time: nowHHMM, text: `Status diubah ke "${newStatus}"` })
+                });
+                showToast(`Status tugas diubah ke ${newStatus}`, 'cyan');
+            } catch (err) {
+                showToast(`Gagal update status: ${err.message}`, 'rose');
+            }
+        };
+
+        window.submitIncComment = async function(e, taskId) {
+            e.preventDefault();
+            const input = document.getElementById(`inc-comment-${taskId}`);
+            const text = input.value.trim();
+            if (!text) return;
+            const user = getEffectiveUser();
+            try {
+                await updateDoc(doc(db, 'incidental_tasks', taskId), {
+                    updates: arrayUnion({ by: user.nama, time: getCurrentHHMM(), text })
+                });
+                input.value = '';
+                showToast('Update progres terkirim!', 'cyan');
+            } catch (err) {
+                showToast(`Gagal mengirim komentar: ${err.message}`, 'rose');
+            }
+        };
+
+        window.openNewIncidentalModal = function() {
+            const user = getEffectiveUser();
+            const divSelect = document.getElementById('form-inc-divisi');
+            if (isEffectiveSupervisor()) {
+                divSelect.innerHTML = getAllDivisions().map(d => `<option value="${escapeHTML(d)}">${escapeHTML(d)}</option>`).join('');
+                divSelect.disabled = false;
+            } else {
+                divSelect.innerHTML = `<option value="${escapeHTML(user.divisi)}">${escapeHTML(user.divisi)}</option>`;
+                divSelect.disabled = true;
+            }
+            populateIncPicDropdown();
+            document.getElementById('form-inc-judul').value = '';
+            document.getElementById('form-inc-desc').value = '';
+            document.getElementById('form-inc-deadline').value = getTodayISO();
+            document.getElementById('modal-incidental').classList.remove('hidden');
+        };
+
+        window.populateIncPicDropdown = function() {
+            const div = document.getElementById('form-inc-divisi').value;
+            const picSelect = document.getElementById('form-inc-pic');
+            const candidates = state.users.filter(u => u.aktif !== false && (u.divisi === div || u.role === 'supervisor'));
+            picSelect.innerHTML = candidates.map(u => `<option value="${escapeHTML(u.id)}">${escapeHTML(u.nama)} (${escapeHTML(u.role)})</option>`).join('');
+        };
+
+        window.saveIncidentalToFirestore = async function() {
+            const judul = document.getElementById('form-inc-judul').value.trim();
+            if (!judul) {
+                showToast('Judul tugas wajib diisi!', 'rose');
+                return;
+            }
+            const deskripsi = document.getElementById('form-inc-desc').value.trim();
+            const divisi = document.getElementById('form-inc-divisi').value;
+            const picId = document.getElementById('form-inc-pic').value;
+            const picUser = state.users.find(u => u.id === picId);
+            const prioritas = document.getElementById('form-inc-prio').value;
+            const deadline = document.getElementById('form-inc-deadline').value || getTodayISO();
+
+            const newId = 'inc_' + Date.now();
+            try {
+                await setDoc(doc(db, 'incidental_tasks', newId), {
+                    id: newId,
+                    judul,
+                    deskripsi,
+                    divisi,
+                    pic_id: picId,
+                    pic_name: picUser ? picUser.nama : 'Tim',
+                    prioritas,
+                    deadline,
+                    status: 'Todo',
+                    created_at: getTodayISO(),
+                    completed_at: '',
+                    updates: [{ by: getEffectiveUser().nama, time: getCurrentHHMM(), text: 'Membuat tugas baru.' }]
+                });
+                closeModal('modal-incidental');
+                showToast('Tugas insidental ditambahkan ke Firestore!', 'cyan');
+            } catch (err) {
+                showToast(`Gagal menyimpan tugas: ${err.message}`, 'rose');
+            }
+        };
+
+        // =====================================================================
+        // TAB 3: KELOLA USER (SUPERVISOR ONLY)
+        // =====================================================================
+        window.renderUsersTab = function() {
+            if (!isEffectiveSupervisor()) return;
+            const divSelect = document.getElementById('user-div-select');
+            const prevVal = divSelect.value || 'ALL';
+            divSelect.innerHTML = `<option value="ALL">Semua Divisi</option>` +
+                ['All', ...getAllDivisions()].map(d => `<option value="${escapeHTML(d)}">${d === 'All' ? 'Semua Divisi (Supervisor)' : escapeHTML(d)}</option>`).join('');
+            divSelect.value = prevVal;
+
+            const q = (document.getElementById('user-search').value || '').toLowerCase().trim();
+            const filtered = state.users.filter(u => {
+                const matchText = (u.nama || '').toLowerCase().includes(q) || (u.role || '').toLowerCase().includes(q);
+                const matchDiv = prevVal === 'ALL' || u.divisi === prevVal;
+                return matchText && matchDiv;
+            });
+
+            const loggedId = getLoggedUser().id;
+            document.getElementById('users-grid').innerHTML = filtered.map(u => {
+                const isSelf = u.id === loggedId;
+                return `
+                <article class="bg-slate-900 border ${u.aktif !== false ? 'border-slate-800' : 'border-slate-800/40 opacity-60'} rounded-2xl p-4 flex flex-col justify-between gap-4">
+                    <div class="flex items-start justify-between gap-3">
+                        <div class="flex items-center gap-3">
+                            <div class="w-11 h-11 rounded-2xl ${u.role === 'supervisor' ? 'bg-emerald-500/20 text-emerald-300' : 'bg-indigo-500/20 text-indigo-300'} flex items-center justify-center text-sm font-extrabold">
+                                ${getInitials(u.nama)}
+                            </div>
+                            <div>
+                                <h3 class="text-sm font-bold text-white">${escapeHTML(u.nama)}</h3>
+                                <div class="flex flex-wrap items-center gap-1.5 mt-1">
+                                    <span class="text-[11px] font-bold uppercase px-2 py-0.5 rounded bg-slate-800 text-slate-200">${escapeHTML(u.role)}</span>
+                                    <span class="text-[11px] font-semibold px-2 py-0.5 rounded bg-indigo-500/15 text-indigo-300">${u.divisi === 'All' ? 'Semua Divisi' : escapeHTML(u.divisi)}</span>
+                                    <span class="text-[11px] text-slate-400">• ${escapeHTML(u.shift)}</span>
+                                </div>
+                            </div>
+                        </div>
+                        <span class="text-xs font-mono bg-slate-950 border border-slate-800 px-2.5 py-1 rounded-lg text-cyan-300">PIN: ${escapeHTML(u.pin)}</span>
+                    </div>
+
+                    <div class="border-t border-slate-800/80 pt-3 flex flex-wrap items-center justify-between gap-2">
+                        <span class="text-[11px] font-semibold ${u.aktif !== false ? 'text-emerald-400' : 'text-rose-400'}">
+                            ${u.aktif !== false ? '● Aktif' : '● Nonaktif'}
+                        </span>
+                        <div class="flex items-center gap-1.5">
+                            ${!isSelf && u.aktif !== false ? `
+                                <button onclick="previewUserView('${u.id}')" class="px-2.5 py-1.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 text-amber-300 text-[11px] font-bold transition">
+                                    Preview Tampilan User
+                                </button>` : ''}
+                            <button onclick="openUserModal('${u.id}')" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-semibold">Edit</button>
+                            ${!isSelf ? `<button onclick="deleteUserFromFirestore('${u.id}')" class="px-2.5 py-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 text-[11px] font-semibold">Hapus</button>` : ''}
+                        </div>
+                    </div>
+                </article>`;
+            }).join('');
+        };
+
+        window.openUserModal = function(editId = null) {
+            if (!isEffectiveSupervisor()) return;
+            const divSelect = document.getElementById('form-user-divisi');
+            divSelect.innerHTML = getAllDivisions().map(d => `<option value="${escapeHTML(d)}">${escapeHTML(d)}</option>`).join('') +
+                `<option value="All">All (Khusus Supervisor)</option>` +
+                `<option value="__CUSTOM__">+ Ketik Nama Divisi Baru...</option>`;
+            document.getElementById('form-user-divisi-custom').classList.add('hidden');
+
+            if (editId) {
+                const u = state.users.find(x => x.id === editId);
+                if (!u) return;
+                document.getElementById('modal-user-title').textContent = 'Edit Data User';
+                document.getElementById('form-user-id').value = u.id;
+                document.getElementById('form-user-nama').value = u.nama;
+                document.getElementById('form-user-role').value = u.role;
+                document.getElementById('form-user-shift').value = u.shift;
+                divSelect.value = u.divisi;
+                document.getElementById('form-user-pin').value = u.pin;
+                document.getElementById('form-user-aktif').checked = u.aktif !== false;
+            } else {
+                document.getElementById('modal-user-title').textContent = 'Tambah User Baru';
+                document.getElementById('form-user-id').value = '';
+                document.getElementById('form-user-nama').value = '';
+                document.getElementById('form-user-role').value = 'anggota';
+                document.getElementById('form-user-shift').value = 'Shift 1';
+                divSelect.value = 'Picking';
+                document.getElementById('form-user-pin').value = String(Math.floor(1000 + Math.random() * 9000));
+                document.getElementById('form-user-aktif').checked = true;
+            }
+            document.getElementById('modal-user').classList.remove('hidden');
+        };
+
+        window.onUserRoleChange = function(role) {
+            const divSelect = document.getElementById('form-user-divisi');
+            if (role === 'supervisor') {
+                divSelect.value = 'All';
+                document.getElementById('form-user-divisi-custom').classList.add('hidden');
+            } else if (divSelect.value === 'All') {
+                divSelect.value = 'Picking';
+            }
+        };
+
+        window.onUserDivSelectChange = function(val) {
+            const custom = document.getElementById('form-user-divisi-custom');
+            if (val === '__CUSTOM__') {
+                custom.classList.remove('hidden');
+                custom.focus();
+            } else {
+                custom.classList.add('hidden');
+            }
+        };
+
+        window.saveUserToFirestore = async function() {
+            const editId = document.getElementById('form-user-id').value;
+            const nama = document.getElementById('form-user-nama').value.trim();
+            const role = document.getElementById('form-user-role').value;
+            const shift = document.getElementById('form-user-shift').value;
+            const divSel = document.getElementById('form-user-divisi').value;
+            const divCustom = document.getElementById('form-user-divisi-custom').value.trim();
+            const pin = document.getElementById('form-user-pin').value.trim();
+            const aktif = document.getElementById('form-user-aktif').checked;
+            const divisi = divSel === '__CUSTOM__' ? divCustom : divSel;
+
+            if (!nama || !divisi) {
+                showToast('Nama dan divisi wajib diisi!', 'rose');
+                return;
+            }
+            if (!/^\d{4}$/.test(pin)) {
+                showToast('PIN wajib 4 digit angka!', 'rose');
+                return;
+            }
+
+            const docId = editId || ('u_' + Date.now());
+            try {
+                await setDoc(doc(db, 'users', docId), { id: docId, nama, pin, role, divisi, shift, aktif }, { merge: true });
+                closeModal('modal-user');
+                showToast(`Data user ${nama} tersimpan di Firestore!`, 'indigo');
+            } catch (err) {
+                showToast(`Gagal menyimpan user: ${err.message}`, 'rose');
+            }
+        };
+
+        window.deleteUserFromFirestore = async function(userId) {
+            try {
+                await deleteDoc(doc(db, 'users', userId));
+                showToast('User dihapus dari Firestore.', 'rose');
+            } catch (err) {
+                showToast(`Gagal menghapus user: ${err.message}`, 'rose');
+            }
+        };
+
+        // =====================================================================
+        // TAB 4: MASTER SOP MANAGEMENT (SUPERVISOR ONLY)
+        // =====================================================================
+        function renderMastersTab() {
+            if (!isEffectiveSupervisor()) return;
+            document.getElementById('masters-grid').innerHTML = state.masterRoutines.map(sop => `
+                <article class="bg-slate-900 border ${sop.aktif !== false ? 'border-slate-800' : 'border-slate-800/40 opacity-60'} rounded-2xl p-4 flex flex-col justify-between gap-3">
+                    <div class="space-y-1.5">
+                        <div class="flex flex-wrap items-center justify-between gap-1.5">
+                            <div class="flex items-center gap-1.5">
+                                <span class="text-[11px] font-bold px-2 py-0.5 rounded bg-indigo-500/15 text-indigo-300">${escapeHTML(sop.divisi)}</span>
+                                <span class="text-[11px] px-2 py-0.5 rounded bg-slate-800 text-slate-300">${escapeHTML(sop.shift)}</span>
+                                ${sop.butuh_foto ? '<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-500/15 text-amber-300">📷 Wajib Foto</span>' : ''}
+                            </div>
+                            <span class="text-[11px] text-slate-400">Target ${escapeHTML(sop.target_jam)} | Cut-Off ${escapeHTML(sop.cutoff_jam)}</span>
+                        </div>
+                        <h3 class="text-sm font-bold text-white">${escapeHTML(sop.judul)}</h3>
+                    </div>
+
+                    <div class="border-t border-slate-800/80 pt-2.5 flex items-center justify-between">
+                        <span class="text-[11px] font-semibold ${sop.aktif !== false ? 'text-emerald-400' : 'text-slate-500'}">
+                            ${sop.aktif !== false ? '● Aktif Harian' : '● Nonaktif'}
+                        </span>
+                        <div class="flex items-center gap-1.5">
+                            <button onclick="openMasterModal('${sop.id}')" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-semibold">Edit</button>
+                            <button onclick="deleteMasterFromFirestore('${sop.id}')" class="px-2.5 py-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 text-[11px] font-semibold">Hapus</button>
+                        </div>
+                    </div>
+                </article>
+            `).join('');
+        }
+
+        window.openMasterModal = function(editId = null) {
+            if (!isEffectiveSupervisor()) return;
+            const divSel = document.getElementById('form-master-divisi');
+            divSel.innerHTML = getAllDivisions().map(d => `<option value="${escapeHTML(d)}">${escapeHTML(d)}</option>`).join('') +
+                `<option value="All">All (Semua Divisi)</option>`;
+
+            if (editId) {
+                const sop = state.masterRoutines.find(r => r.id === editId);
+                if (!sop) return;
+                document.getElementById('modal-master-title').textContent = 'Edit Master SOP';
+                document.getElementById('form-master-id').value = sop.id;
+                document.getElementById('form-master-judul').value = sop.judul;
+                divSel.value = sop.divisi;
+                document.getElementById('form-master-shift').value = sop.shift;
+                document.getElementById('form-master-target').value = sop.target_jam;
+                document.getElementById('form-master-cutoff').value = sop.cutoff_jam;
+                document.getElementById('form-master-foto').checked = !!sop.butuh_foto;
+                document.getElementById('form-master-aktif').checked = sop.aktif !== false;
+            } else {
+                document.getElementById('modal-master-title').textContent = 'Tambah Master SOP';
+                document.getElementById('form-master-id').value = '';
+                document.getElementById('form-master-judul').value = '';
+                divSel.value = 'Picking';
+                document.getElementById('form-master-shift').value = 'Shift 1';
+                document.getElementById('form-master-target').value = '08:00';
+                document.getElementById('form-master-cutoff').value = '12:00';
+                document.getElementById('form-master-foto').checked = false;
+                document.getElementById('form-master-aktif').checked = true;
+            }
+            document.getElementById('modal-master').classList.remove('hidden');
+        };
+
+        window.saveMasterToFirestore = async function() {
+            const editId = document.getElementById('form-master-id').value;
+            const judul = document.getElementById('form-master-judul').value.trim();
+            if (!judul) {
+                showToast('Judul SOP wajib diisi!', 'rose');
+                return;
+            }
+            const divisi = document.getElementById('form-master-divisi').value;
+            const shift = document.getElementById('form-master-shift').value;
+            const target_jam = document.getElementById('form-master-target').value || '08:00';
+            const cutoff_jam = document.getElementById('form-master-cutoff').value || '12:00';
+            const butuh_foto = document.getElementById('form-master-foto').checked;
+            const aktif = document.getElementById('form-master-aktif').checked;
+
+            const docId = editId || ('sop_' + Date.now());
+            try {
+                await setDoc(doc(db, 'master_routines', docId), {
+                    id: docId,
+                    judul,
+                    divisi,
+                    shift,
+                    frekuensi: 'harian',
+                    target_jam,
+                    cutoff_jam,
+                    butuh_foto,
+                    aktif
+                }, { merge: true });
+                closeModal('modal-master');
+                showToast('Master SOP tersimpan di Firestore!', 'amber');
+            } catch (err) {
+                showToast(`Gagal menyimpan SOP: ${err.message}`, 'rose');
+            }
+        };
+
+        window.deleteMasterFromFirestore = async function(sopId) {
+            try {
+                await deleteDoc(doc(db, 'master_routines', sopId));
+                showToast('Master SOP dihapus.', 'rose');
+            } catch (err) {
+                showToast(`Gagal menghapus SOP: ${err.message}`, 'rose');
+            }
+        };
+
+        // =====================================================================
+        // 1-CLICK WHATSAPP SUMMARY & UTF-8 BOM CSV EXPORT
+        // =====================================================================
+        window.openWhatsAppModal = function() {
+            const user = getEffectiveUser();
+            const spv = isEffectiveSupervisor();
+            const sops = getScopedRoutines();
+            const entries = state.dailyLog.entries || {};
+            const incs = getScopedIncidentals();
+
+            const doneCount = sops.filter(r => entries[r.id] && entries[r.id].status === 'DONE').length;
+            const issueCount = sops.filter(r => entries[r.id] && entries[r.id].status === 'ISSUE').length;
+            const missedCount = sops.filter(r => isSopLocked(r, entries[r.id])).length;
+
+            const scopeTitle = spv ? 'SEMUA DIVISI' : `DIVISI ${user.divisi.toUpperCase()}`;
+            let lines = [];
+            lines.push(`*LAPORAN OPERASIONAL (${scopeTitle}) — ${state.selectedDate}*`);
+            lines.push(`SOP Rutin: *${doneCount}/${sops.length} Selesai* | Kendala: *${issueCount}* | Terlewat: *${missedCount}*`);
+            lines.push('');
+            lines.push('*1. CHECKLIST SOP RUTIN:*');
+
+            sops.forEach(sop => {
+                const e = entries[sop.id];
+                const prefix = spv ? `[${sop.divisi}] ` : '';
+                if (e && e.status === 'DONE') {
+                    const late = e.late_minutes > 0 ? ` _(Terlambat +${e.late_minutes} mnt)_` : '';
+                    lines.push(`✅ ${prefix}${sop.judul} (${e.time_str} - ${e.by_name})${late}`);
+                } else if (e && e.status === 'ISSUE') {
+                    lines.push(`⚠️ ${prefix}${sop.judul} — _Kendala: ${e.note}_ (${e.by_name})`);
+                } else if (e && e.status === 'NA') {
+                    lines.push(`⚪ ${prefix}${sop.judul} (N/A - ${e.by_name})`);
+                } else if (isSopLocked(sop, e)) {
+                    lines.push(`🔒 ${prefix}${sop.judul} — *TERLEWAT (Terkunci)*`);
+                } else {
+                    lines.push(`⏳ ${prefix}${sop.judul} [Target ${sop.target_jam}]`);
+                }
+            });
+
+            lines.push('');
+            lines.push('*2. PROJECT & TUGAS INSIDENTAL:*');
+            if (incs.length === 0) {
+                lines.push('- Tidak ada tugas insidental.');
+            } else {
+                incs.forEach(t => {
+                    const prefix = spv ? `[${t.divisi}] ` : '';
+                    const icon = t.status === 'Selesai' ? '✅' : t.status === 'Proses' ? '🔄' : '📌';
+                    lines.push(`${icon} ${prefix}${t.judul} (PIC: ${t.pic_name} | ${t.status})`);
+                });
+            }
+
+            lines.push('');
+            lines.push(`_Dilaporkan oleh ${user.nama} via OpsCheck Pro_`);
+
+            document.getElementById('wa-scope-subtitle').textContent = spv
+                ? 'Menampilkan rekap lengkap seluruh divisi'
+                : `Terisolasi khusus laporan Divisi ${user.divisi}`;
+            document.getElementById('wa-textarea').value = lines.join('\n');
+            refreshWaLink();
+            document.getElementById('modal-wa').classList.remove('hidden');
+        };
+
+        window.refreshWaLink = function() {
+            const text = document.getElementById('wa-textarea').value;
+            document.getElementById('wa-direct-link').href = `https://wa.me/?text=${encodeURIComponent(text)}`;
+        };
+
+        window.copyWaText = function() {
+            const ta = document.getElementById('wa-textarea');
+            ta.select();
+            ta.setSelectionRange(0, 99999);
+            try {
+                document.execCommand('copy');
+                showToast('Laporan disalin! Siap di-paste ke grup WA.', 'emerald');
+            } catch (e) {
+                showToast('Silakan salin manual dari kotak teks.', 'amber');
+            }
+        };
+
+        window.exportCSV = function() {
+            const user = getEffectiveUser();
+            const entries = state.dailyLog.entries || {};
+            const rows = [
+                ['Tanggal', 'Divisi', 'Shift', 'Judul SOP', 'Status', 'Ketepatan Waktu', 'PIC', 'Jam Selesai', 'Catatan/Kendala', 'Audit Override']
+            ];
+
+            getScopedRoutines().forEach(sop => {
+                const e = entries[sop.id];
+                let statusStr = 'Pending';
+                let timeliness = '-';
+                let pic = '-';
+                let timeStr = '-';
+                let note = '-';
+                let audit = '-';
+
+                if (e && e.status === 'DONE') {
+                    statusStr = 'DONE';
+                    timeliness = e.late_minutes > 0 ? `Terlambat +${e.late_minutes} mnt` : 'Tepat Waktu';
+                    pic = e.by_name || '-';
+                    timeStr = e.time_str || '-';
+                    if (e.override_note) audit = `${e.override_by} (${e.override_time}): ${e.override_note}`;
+                } else if (e && e.status === 'ISSUE') {
+                    statusStr = 'ISSUE';
+                    pic = e.by_name || '-';
+                    timeStr = e.time_str || '-';
+                    note = e.note || '-';
+                } else if (e && e.status === 'NA') {
+                    statusStr = 'N/A';
+                    pic = e.by_name || '-';
+                    timeStr = e.time_str || '-';
+                    if (e.override_note) audit = `${e.override_by} (${e.override_time}): ${e.override_note}`;
+                } else if (isSopLocked(sop, e)) {
+                    statusStr = 'TERLEWAT (Terkunci)';
+                }
+
+                rows.push([state.selectedDate, sop.divisi, sop.shift, sop.judul, statusStr, timeliness, pic, timeStr, note, audit]);
+            });
+
+            const csv = '\uFEFF' + rows.map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n');
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            const scopeSlug = isEffectiveSupervisor() ? 'SemuaDivisi' : user.divisi.replace(/\s+/g, '');
+            a.href = url;
+            a.download = `OpsCheck_${scopeSlug}_${state.selectedDate}.csv`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast('File CSV berhasil diunduh!', 'cyan');
+        };
+
+        window.closeModal = function(id) {
+            document.getElementById(id).classList.add('hidden');
+        };
+
+        // Start Real-Time Firestore Sync
+        initRealtimeListeners();
+    </script>
+</body>
+</html>
